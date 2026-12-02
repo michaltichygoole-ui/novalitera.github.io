@@ -52,6 +52,7 @@ test('original series and metadata stay intact and five complete books are verif
       assert.deepEqual(preserved, catalog.books.find(entry => entry.id === book.id));
       assert.ok(details.description && details.publishedOn && hasLargeCover);
       await access(new URL(`assets/covers-large/${book.id}.webp`, dist));
+      await access(new URL(`assets/instagram/${book.id}.jpg`, dist));
     }
   }
   assert.deepEqual(books.filter(book => book.details.free).map(book => book.id), freeIds);

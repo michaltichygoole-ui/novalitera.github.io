@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import { fileURLToPath } from 'node:url';
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { locales } from './locales.mjs';
 import { v2 } from './v2-locales.mjs';
@@ -7,6 +9,7 @@ import { alternatesFor, layout } from './layout.mjs';
 import { bookPath, fromRoot, journalPath, localPath } from './markup.mjs';
 import { marketingFeed } from './marketing.mjs';
 import { bookPage, catalogPage, collectionSchema, home, journalArticle, journalHome, journalName } from './pages.mjs';
+import { instagramCoverPath } from './social-media.mjs';
 import { rss, sitemap } from './feeds.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -46,6 +49,13 @@ export async function build({ output = new URL('dist/', root), journalRoot = new
   await mkdir(output, { recursive: true });
   await cp(new URL('assets/', root), new URL('assets/', output), { recursive: true });
   await cp(new URL('./filters.mjs', import.meta.url), new URL('assets/filters.mjs', output));
+  await mkdir(new URL('assets/instagram/', output), { recursive: true });
+  for (const book of books) {
+    if (!book.coverSource) continue;
+    await sharp(fileURLToPath(new URL(coverPath(book), root)))
+      .resize(800, 1000, { fit: 'contain', background: '#F4F0E7' }).jpeg({ quality: 87 })
+      .toFile(fileURLToPath(new URL(instagramCoverPath(book.id), output)));
+  }
 
   async function page(lang, t, path, alternates, title, description, main, schema, extras) {
     routes.push({ path, alternates });

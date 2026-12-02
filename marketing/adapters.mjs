@@ -1,4 +1,5 @@
 import { imageAlt, socialImage } from './graphics.mjs';
+import { metaAdapter, metaPlatforms } from './meta.mjs';
 import { material } from './model.mjs';
 
 import { connect, PlatformError } from './connection.mjs';
@@ -59,6 +60,7 @@ export function linkFacets(info, hashtags = []) {
 }
 
 export function socialAdapter(post, book, env = process.env, { fetcher = fetch, image = socialImage, pause = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+  if (metaPlatforms.includes(post.platform)) return metaAdapter(post, book, env, { fetcher, image, pause });
   const info = post.platform === 'mastodon' ? material(post, book) : checkCaption(post, book);
   if (post.platform === 'bluesky') {
     return async (reservation = {}) => {

@@ -5,7 +5,8 @@ import { bookPath, validDate } from '../src/markup.mjs';
 
 export const root = new URL('../', import.meta.url);
 export const languages = Object.keys(locales);
-export const platforms = ['bluesky', 'mastodon', 'pinterest', 'instagram', 'journal'];
+export const platforms = ['bluesky', 'mastodon', 'pinterest', 'instagram', 'facebook', 'x', 'tiktok', 'journal'];
+export const automatedPlatforms = ['bluesky', 'mastodon', 'facebook', 'instagram'];
 export const kinds = ['slogan', 'excerpt', 'annotation', 'intro'];
 export const formats = { square: [1080, 1080], portrait: [1000, 1500], story: [1080, 1920], landscape: [1200, 630], feed: [1080, 1350] };
 const defaultSite = 'https://michaltichygoole-ui.github.io/novalitera.github.io/';
@@ -21,7 +22,7 @@ export async function marketingCatalog(siteUrl = process.env.SITE_URL || default
   const bySeries = new Map(series.map(entry => [entry.id, entry]));
   return new Map(books.sort((a, b) => Number(Boolean(b.details?.free)) - Number(Boolean(a.details?.free)))
     .map(book => [book.id, { ...book, series: bySeries.get(book.seriesId),
-      pages: Object.fromEntries(languages.map(lang => [lang, new URL(bookPath(lang, book.id), site).href])) }]));
+      site: site.href, pages: Object.fromEntries(languages.map(lang => [lang, new URL(bookPath(lang, book.id), site).href])) }]));
 }
 
 export function trackingLink(url, source, campaign, id = '') {

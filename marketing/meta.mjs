@@ -1,0 +1,92 @@
+import { bearer, PlatformError } from './connection.mjs';
+import { imageAlt, socialImage } from './graphics.mjs';
+import { material } from './model.mjs';
+import { instagramCoverPath } from '../src/social-media.mjs';
+
+export const metaPlatforms = ['facebook', 'instagram'];
+const numeric = value => /^\d{1,32}$/.test(value ?? '');
+const idFrom = data => {
+  if (!numeric(data?.id)) throw new Error('Meta did not return a valid identifier.');
+  return data.id;
+};
+
+export async function connectMeta(platform, env = process.env, fetcher = fetch) {
+  const page = env.META_PAGE_ID;
+  const token = env.META_PAGE_ACCESS_TOKEN;
+  const version = env.META_GRAPH_VERSION || 'v23.0';
+  if (!numeric(page) || !token || !/^v\d{2}\.0$/.test(version)) throw new Error('Configure the Meta Page ID and access token.');
+  const auth = bearer(token);
+  const api = async (path, params, body) => {
+    const url = new URL(`https://graph.facebook.com/${version}/${path}`);
+    url.search = new URLSearchParams(params);
+    const response = await fetcher(url.href, { headers: auth, signal: AbortSignal.timeout(20000), redirect: 'error',
+      ...(body && { method: 'POST', body }) });
+    if (!response.ok) throw new PlatformError('Meta Graph API', response);
+    return response.json();
+  };
+  if (!metaPlatforms.includes(platform)) throw new Error('Select Facebook or Instagram.');
+  const identity = await api('me', { fields: platform === 'instagram' ? 'id,instagram_business_account{id,username}' : 'id' });
+  if (identity.id !== page) throw new Error('Unexpected Facebook Page identity.');
+  if (platform === 'facebook') return { api, page };
+  const expected = env.INSTAGRAM_USERNAME?.toLowerCase();
+  const account = identity.instagram_business_account;
+  if (!expected || !numeric(account?.id) || account.username?.toLowerCase() !== expected) {
+    throw new Error('Unexpected Instagram professional account.');
+  }
+  return { api, page, ig: account.id };
+}
+
+export function metaAdapter(post, book, env = process.env, {
+  fetcher = fetch, image = socialImage, pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
+} = {}) {
+  const info = material(post, book);
+  if (post.platform === 'instagram' && ([...info.text].length > 2200 || post.textOnly || !book.coverSource)) {
+    throw new Error('Instagram requires a book cover and a caption up to 2,200 characters.');
+  }
+  return async () => {
+    const { api, page, ig } = await connectMeta(post.platform, env, fetcher);
+    if (post.platform === 'facebook') {
+      if (post.textOnly) {
+        const { id } = await api(page + '/feed', {}, new URLSearchParams({ message: info.text }));
+        const parsed = /^(\d+)_(\d+)$/.exec(id ?? '');
+        if (!parsed || parsed[1] !== page) throw new Error('Unexpected Facebook post receipt.');
+        return { platformId: id, url: `https://www.facebook.com/${page}/posts/${parsed[2]}` };
+      }
+      const fields = new FormData();
+      fields.set('source', new Blob([await image(post, book)], { type: 'image/jpeg' }), 'novalitera.jpg');
+      fields.set('message', info.text);
+      fields.set('alt_text_custom', imageAlt(post, book));
+      const posted = await api(page + '/photos', {}, fields);
+      const photo = idFrom(posted);
+      const permalink = `https://www.facebook.com/photo/?fbid=${photo}`;
+      const postId = new RegExp(`^${page}_\\d+$`).test(posted.post_id ?? '') ? posted.post_id : photo;
+      return { platformId: postId, url: permalink };
+    }
+    const quota = (await api(ig + '/content_publishing_limit', { fields: 'quota_usage,config' })).data?.[0];
+    if (!Number.isInteger(quota?.quota_usage) || !Number.isInteger(quota.config?.quota_total) ||
+        quota.quota_usage >= quota.config.quota_total) throw new Error('Instagram publishing quota unavailable or exhausted.');
+    // Use a public JPEG derived from the verified cover. Never upload queued drafts to Pages.
+    const cover = new URL(instagramCoverPath(book.id), book.site);
+    const response = await fetcher(cover.href, { method: 'HEAD', signal: AbortSignal.timeout(15000), redirect: 'error' });
+    if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('image/jpeg')) {
+      throw new Error('The public Instagram JPEG is unavailable.');
+    }
+    const creation = idFrom(await api(ig + '/media', {}, new URLSearchParams({
+      image_url: cover.href, caption: info.text, alt_text: imageAlt(post, book),
+    })));
+    let ready = false;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const media = await api(creation, { fields: 'status_code' });
+      if (media.status_code === 'FINISHED') { ready = true; break; }
+      if (media.status_code !== 'IN_PROGRESS') break;
+      if (attempt < 7) await pause(5000);
+    }
+    if (!ready) throw new Error('Instagram did not finish preparing the image.');
+    const published = idFrom(await api(ig + '/media_publish', {}, new URLSearchParams({ creation_id: creation })));
+    const result = await api(published, { fields: 'permalink' });
+    const url = new URL(result.permalink);
+    if (url.protocol !== 'https:' || !['www.instagram.com', 'instagram.com'].includes(url.hostname) ||
+        url.username || url.password) throw new Error('Unexpected Instagram permalink.');
+    return { platformId: published, url: url.href };
+  };
+}

@@ -6,6 +6,7 @@ import { approve, enqueue, findPost, importStatistics, localStore, overview, rec
 import { graphic, imageAlt } from './graphics.mjs';
 import { journalDraft } from './export.mjs';
 import { connect } from './connection.mjs';
+import { connectMeta, metaPlatforms } from './meta.mjs';
 import { checkCaption } from './adapters.mjs';
 
 const ui = new URL('./ui/', import.meta.url);
@@ -119,7 +120,7 @@ export function createAdmin({ catalog, store }) {
           });
           return json(response, { ok: true });
         case '/api/verify':
-          try { await connect(body.platform); }
+          try { await (metaPlatforms.includes(body.platform) ? connectMeta(body.platform) : connect(body.platform)); }
           catch { throw new Error('Connection verification failed. Check local configuration.'); }
           return json(response, { ok: true });
         case '/api/approve':

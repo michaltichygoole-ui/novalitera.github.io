@@ -12,7 +12,7 @@ on:
         default: dry-run
       platform:
         type: choice
-        options: [all, bluesky, mastodon]
+        options: [all, bluesky, mastodon, facebook, instagram]
         default: all
       setup_id:
         description: Optional installer correlation ID
@@ -76,6 +76,12 @@ jobs:
           MASTODON_BASE_URL: ${{ vars.MASTODON_BASE_URL }}
           MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
           MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+          MARKETING_FACEBOOK_ENABLED: ${{ vars.MARKETING_FACEBOOK_ENABLED }}
+          MARKETING_INSTAGRAM_ENABLED: ${{ vars.MARKETING_INSTAGRAM_ENABLED }}
+          META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION }}
+          META_PAGE_ID: ${{ vars.META_PAGE_ID }}
+          META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
+          INSTAGRAM_USERNAME: ${{ vars.INSTAGRAM_USERNAME }}
         run: |
           case "$MODE" in
             verify-connection) npm run marketing:plan -- --verify-connection ;;
@@ -84,7 +90,10 @@ jobs:
               if [ -n "$MARKETING_PLATFORM" ] || [ -n "$MARKETING_POST_ID" ]; then
                 npm run marketing:plan -- --publish
               else
-                for channel in bluesky mastodon; do
+                channels=(bluesky mastodon)
+                if [ "$MARKETING_FACEBOOK_ENABLED" = true ]; then channels+=(facebook); fi
+                if [ "$MARKETING_INSTAGRAM_ENABLED" = true ]; then channels+=(instagram); fi
+                for channel in "${channels[@]}"; do
                   MARKETING_PLATFORM="$channel" npm run marketing:plan -- --publish || result=1
                 done
                 exit "${result:-0}"

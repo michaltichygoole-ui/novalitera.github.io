@@ -67,3 +67,32 @@ povolení konceptů ho nezapíná. Místní dry-run pro frontu bez schvalování
 ```bash
 MARKETING_REQUIRE_APPROVAL=false npm run marketing:plan
 ```
+
+## Facebook a Instagram
+
+Engine umí publikovat přes oficiální Meta Graph API na **Facebook stránku** a na veřejný **profesionální účet Instagramu** připojený k této stránce. Osobní profily Facebooku nejsou cílem adaptéru. Propojení může vyžadovat nastavení aplikace, přístup ke stránce a schválení oprávnění podle účtu a režimu aplikace.
+
+1. V aplikaci Meta přidej příslušné produkty a získej **Page Access Token** cílové Facebook stránky. Pro Facebook použij oprávnění `pages_manage_posts` a `pages_read_engagement`. Pro Instagram s Facebook Login potřebuješ také `instagram_basic` a `instagram_content_publish`. Při výběru stránky může být potřeba `pages_show_list`.
+2. Přidej GitHub Actions proměnnou `META_PAGE_ID` s číselným ID Facebook stránky. Pro Instagram přidej `INSTAGRAM_USERNAME` s názvem účtu bez zavináče. Volitelná `META_GRAPH_VERSION` mění verzi podporovanou aplikací. Výchozí je `v23.0`.
+3. Token ulož přímo do Environment Secrets prostředí `marketing-live` pod názvem `META_PAGE_ACCESS_TOKEN`.
+
+   ```bash
+   gh secret set META_PAGE_ACCESS_TOKEN --env marketing-live --repo michaltichygoole-ui/novalitera.github.io
+   ```
+
+4. Pro každý kanál zvlášť spusť `verify-connection`. Kontrola ověří identitu stránky a u Instagramu také propojený účet. Ověření identity samo neověřuje všechna publikační oprávnění a nic nezveřejní.
+
+   ```bash
+   gh workflow run marketing.yml --ref main -f mode=verify-connection -f platform=facebook
+   gh workflow run marketing.yml --ref main -f mode=verify-connection -f platform=instagram
+   ```
+
+5. Přidej položky s platformou `facebook` nebo `instagram` do soukromé fronty. Teprve poté nastav `MARKETING_FACEBOOK_ENABLED=true` nebo `MARKETING_INSTAGRAM_ENABLED=true` pro účty, které chceš skutečně zapojit do denního plánu. Oba kanály respektují `MARKETING_ENABLED`, pravidlo schvalování, datum, publikační evidenci a denní limit.
+
+Facebook zpracuje vlastní grafiku s alternativním textem nebo textový příspěvek. Instagram publikuje do feedu ověřenou obálku knihy. GitHub Pages pro něj generuje veřejné JPEGy v poměru 4:5 pod `assets/instagram/`, takže soukromá fronta ani návrhy nemusejí být veřejné. Instagram Stories, Reels a karusely tento adaptér nepokrývá. Odkazy v popisku Instagramu nejsou běžně klikatelné. Klikatelný odkaz na web lze nastavit v profilu.
+
+## X a TikTok
+
+Pro X a TikTok je v administraci připravený ruční export grafiky a textu. Automatické publikování na X závisí na podmínkách a tarifu vývojářského účtu. Engine proto žádné požadavky na X neposílá. Podmínky ověř v [ceníku X API](https://docs.x.com/x-api/getting-started/pricing).
+
+TikTok Direct Post podléhá auditu aplikace a požadavkům na souhlas uživatele s konkrétním obsahem. Neauditované aplikace mají omezenou viditelnost. Proto je TikTok pro tento interní autonomní nástroj připravený jako ruční export. [Pravidla TikTok Content Posting API](https://developers.tiktok.com/doc/content-posting-api-guidelines/)

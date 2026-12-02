@@ -157,7 +157,7 @@ function handle(id, callback) {
 }
 
 draft.elements.scheduledFor.value = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date());
-for (const channel of ['bluesky', 'mastodon']) document.querySelector('#connections').append(
+for (const channel of ['bluesky', 'mastodon', 'facebook', 'instagram']) document.querySelector('#connections').append(
   action('Ověřit ' + channel, async () => {
     await request('/api/verify', { platform: channel });
     return 'Identita účtu ověřena.';
