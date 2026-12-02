@@ -117,6 +117,9 @@ h2 { font-size: clamp(2.9rem, 5vw, 4.5rem); letter-spacing: -.035em; }
 .about p { max-width: 43rem; color: var(--muted); }
 .site-footer { padding: 2rem 0; background: var(--ink); color: var(--paper); }
 .footer-inner { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; }
+.footer-social { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .55rem; }
+.footer-social a { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem 0; color: var(--gold); font-size: .83rem; text-underline-offset: .2em; }
+.footer-social a:hover { color: var(--paper); }
 .footer-inner p { color: #e4d8c6; font-size: .83rem; }
 .privacy { max-width: 22rem; }
 .privacy p { margin-top: .5rem; }

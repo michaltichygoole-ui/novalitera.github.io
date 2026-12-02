@@ -3,6 +3,12 @@ import { icon } from './icons.mjs';
 import { escape, fromRoot, journalPath, json, localPath } from './markup.mjs';
 
 const localeTags = { en: 'en_US', cs: 'cs_CZ', es: 'es_ES', fr: 'fr_FR', ru: 'ru_RU' };
+const profiles = [
+  { label: 'Bluesky', url: 'https://bsky.app/profile/novalitera.bsky.social' },
+  { label: 'Mastodon', url: 'https://mastodon.social/@novalitera', rel: 'me' },
+];
+const profileLabels = { en: 'Social profiles', cs: 'Sociální sítě', es: 'Redes sociales',
+  fr: 'Réseaux sociaux', ru: 'Социальные сети' };
 export const alternatesFor = suffix => Object.fromEntries(Object.keys(languages).map(lang => [lang, localPath(lang, suffix)]));
 
 export function layout({ site, lang, t, path, alternates, title, description, main, schema,
@@ -17,7 +23,7 @@ export function layout({ site, lang, t, path, alternates, title, description, ma
   const proof = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'Organization', '@id': `${site.href}#publisher`, name: 'NOVALITERA', url: site.href, slogan: 'Ideas without borders.', logo: new URL('assets/logo.svg', site).href },
+      { '@type': 'Organization', '@id': `${site.href}#publisher`, name: 'NOVALITERA', url: site.href, slogan: 'Ideas without borders.', logo: new URL('assets/logo.svg', site).href, sameAs: profiles.map(profile => profile.url) },
       { '@type': 'WebSite', '@id': `${site.href}#website`, url: site.href, name: 'NOVALITERA', inLanguage: Object.keys(languages), publisher: { '@id': `${site.href}#publisher` } },
       schema,
     ],
@@ -75,7 +81,12 @@ ${main}
 </main>
 <footer class="site-footer">
   <div class="container footer-inner">
-    <div>${brand}<p>${t.footer}</p></div>
+    <div>
+      ${brand}<p>${t.footer}</p>
+      <nav class="footer-social" aria-label="${profileLabels[lang]}">
+        ${profiles.map(({ label, url, rel }) => `<a href="${url}"${rel ? ` rel="${rel}"` : ''}>${label}${icon('external')}</a>`).join('')}
+      </nav>
+    </div>
     <details class="privacy"><summary>${t.privacy}</summary><p>${t.privacyText}</p></details>
   </div>
 </footer>
