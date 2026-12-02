@@ -18,6 +18,11 @@ async function text(text, { width, height, size, serif = false, color = ink, bol
 
 export async function graphic(post, book, format = post.format) {
   if (!Object.hasOwn(formats, format)) throw new Error('Unsupported graphic format.');
+  if (post.destination === 'homepage') {
+    const [width, height] = formats[format];
+    return sharp(fileURLToPath(new URL('assets/social.jpg', root)))
+      .resize(width, height, { fit: 'contain', background: ink }).png().toBuffer();
+  }
   if (!book.coverSource) throw new Error('This book has no verified cover.');
   const [width, height] = formats[format];
   const landscape = format === 'landscape';
@@ -86,6 +91,7 @@ export async function socialImage(post, book) {
 }
 
 export function imageAlt(post, book) {
+  if (post.destination === 'homepage') return post.alt || 'An open book with golden pages against a dark background.';
   const { label } = material(post, book);
   const isSlogan = post.kind === 'slogan';
   const prefix = `NOVALITERA · ${label} · `;

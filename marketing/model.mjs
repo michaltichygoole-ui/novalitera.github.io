@@ -44,6 +44,8 @@ function clean(value, max) {
 
 export function normalizePost(input, catalog) {
   const { bookId, lang, platform, kind, format = 'square', scheduledFor } = input;
+  const { destination } = input;
+  if (destination !== undefined && destination !== 'homepage') throw new Error('Invalid marketing destination.');
   const template = input.template || 'classic';
   const hashtags = Array.isArray(input.hashtags) ? input.hashtags : (input.hashtags || '').split(/\s+/).filter(Boolean);
   const alt = clean(input.alt || '', 1000);
@@ -67,8 +69,8 @@ export function normalizePost(input, catalog) {
   const graphicText = clean(input.graphicText || '', 280);
   if (kind === 'excerpt' && graphicText && !body.includes(graphicText)) throw new Error('Excerpt artwork must use text from the sourced excerpt.');
   const normalized = body.toLocaleLowerCase(lang).replace(/\s+/gu, ' ');
-  const id = createHash('sha256').update(JSON.stringify([platform, lang, bookId, normalized])).digest('hex').slice(0, 32);
-  return { id, bookId, lang, platform, kind, format, scheduledFor, campaign, text: body, graphicText, source, ...(input.template && { template }), ...(hashtags.length && { hashtags }), ...(alt && { alt }), ...((input.textOnly === true || input.textOnly === 'true') && { textOnly: true }) };
+  const id = createHash('sha256').update(JSON.stringify([platform, lang, bookId, normalized, ...(destination ? [destination] : [])])).digest('hex').slice(0, 32);
+  return { id, bookId, lang, platform, kind, format, scheduledFor, campaign, text: body, graphicText, source, ...(destination && { destination }), ...(input.template && { template }), ...(hashtags.length && { hashtags }), ...(alt && { alt }), ...((input.textOnly === true || input.textOnly === 'true') && { textOnly: true }) };
 }
 
 const labels = {
@@ -82,7 +84,7 @@ const labels = {
 export function material(post, book) {
   const copy = labels[post.lang];
   const label = copy[kinds.indexOf(post.kind)];
-  const url = trackingLink(book.pages[post.lang], post.platform, post.campaign, post.id);
+  const url = trackingLink(post.destination === 'homepage' ? book.site : book.pages[post.lang], post.platform, post.campaign, post.id);
   const text = [
     ['intro', 'slogan'].includes(post.kind) ? post.text : `${label}: ${post.text}`,
     post.kind === 'excerpt' ? post.source : '',
