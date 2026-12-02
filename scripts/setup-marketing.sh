@@ -144,6 +144,16 @@ store_secret() {
   IFS= read -r -s entered_secret < /dev/tty || die 'Zadávání bylo přerušeno.'
   printf '\n' > /dev/tty
   [[ -n $entered_secret ]] || die 'Prázdný přístupový údaj nebyl uložen.'
+  if [[ $name == META_PAGE_ACCESS_TOKEN ]]; then
+    command -v node >/dev/null || die 'Pro ověření Meta tokenu nainstaluj Node.js pomocí základní instalace.'
+    local graph_version verified_secret
+    graph_version=$(variable_value META_GRAPH_VERSION)
+    verified_secret=$(printf '%s' "$entered_secret" |
+      node marketing/meta-setup.mjs 1409334285605655 "$graph_version") ||
+      die 'Přístupový údaj nebyl nahrazen. V Exploreru vyber správnou aplikaci a přístup ke stránce NOVALITERA.'
+    entered_secret=$verified_secret
+    unset verified_secret
+  fi
   if ! printf '%s' "$entered_secret" | gh secret set "$name" --repo "$PUBLIC_REPO" --env "$LIVE_ENV"; then
     unset entered_secret
     die "Uložení $name se nezdařilo."
@@ -219,7 +229,7 @@ configure_channel() {
       fi
       set_variables 'META_PAGE_ID=1409334285605655' 'INSTAGRAM_USERNAME=novalitera.books' 'META_INSTAGRAM_ID=17841462361385894'
       if [[ -z $(variable_value META_GRAPH_VERSION) ]]; then set_variables 'META_GRAPH_VERSION=v27.0'; fi
-      store_secret META_PAGE_ACCESS_TOKEN https://developers.facebook.com/tools/explorer/ 'Vlož Page Access Token cílové Facebook stránky.'
+      store_secret META_PAGE_ACCESS_TOKEN https://developers.facebook.com/tools/explorer/ 'Vlož Page Access Token NOVALITERA nebo uživatelský token aplikace s přístupem k této stránce.'
       local channel
       for channel in facebook instagram; do run_check verify-connection "$channel" || return 1; done
       ;;

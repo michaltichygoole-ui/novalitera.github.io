@@ -87,3 +87,20 @@ test('Meta diagnostics report safe Graph error codes without returning provider 
   });
   await assert.rejects(connectMeta('facebook', { META_PAGE_ID: env.META_PAGE_ID }), /META_PAGE_ACCESS_TOKEN is missing/);
 });
+
+test('installer resolves a scoped user token to the exact Page and verifies it before storage', async () => {
+  const { resolvePageToken } = await import('../marketing/meta-setup.mjs');
+  const seen = [];
+  const result = await resolvePageToken(' user-fixture ', { page: env.META_PAGE_ID }, async (target, options) => {
+    const url = new URL(target);
+    assert.equal(url.origin, 'https://graph.facebook.com');
+    assert.ok(!target.includes('fixture'));
+    seen.push(url.pathname);
+    if (url.pathname.endsWith('/me')) return value({ id: options.headers.Authorization === 'Bearer page-fixture' ? '12345' : '999' });
+    assert.ok(url.pathname.endsWith('/12345'));
+    return value({ id: '12345', access_token: 'page-fixture' });
+  });
+  assert.equal(result, 'page-fixture');
+  assert.deepEqual(seen, ['/v27.0/me', '/v27.0/12345', '/v27.0/me']);
+  await assert.rejects(resolvePageToken('wrong', { page: '12345' }, async () => value({ id: '999' })), /neposkytla/);
+});
