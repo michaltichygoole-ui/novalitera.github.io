@@ -3,6 +3,7 @@ import { localStore, privateGitHubStore, PrivateStateError } from './state.mjs';
 import { duePosts, publishNext } from './delivery.mjs';
 import { canPublish, trustedRun } from './guard.mjs';
 import { isEnabled, verifyChannel } from './channels.mjs';
+import { MetaDiagnostic } from './meta.mjs';
 import { graphic } from './graphics.mjs';
 
 try {
@@ -46,10 +47,16 @@ try {
     } else throw new Error('Unknown command.');
   }
 } catch (error) {
-  const phase = error instanceof PrivateStateError ? `Private state: ${error.stage}. ` : '';
-  const message = `Marketing run failed. ${phase}${Number.isInteger(error.status) ? `HTTP ${error.status}. ` : ''}Check settings and the private queue.`;
-  if (process.env.GITHUB_ACTIONS === 'true' && error instanceof PrivateStateError) {
-    console.error(`::error title=Marketing private queue::${message}`);
+  const phase = error instanceof PrivateStateError ? `Private state: ${error.stage}. ` :
+    error instanceof MetaDiagnostic ? `Meta: ${error.stage}. ` : '';
+  const status = Number.isInteger(error.status) ? `HTTP ${error.status}. ` : '';
+  const codes = error instanceof MetaDiagnostic && error.code !== undefined
+    ? `Graph code ${error.code}${error.subcode === undefined ? '' : `, subcode ${error.subcode}`}. ` : '';
+  const detail = error instanceof MetaDiagnostic ? error.message : 'Check settings and the private queue.';
+  const message = `Marketing run failed. ${phase}${status}${codes}${detail}`;
+  if (process.env.GITHUB_ACTIONS === 'true' && (error instanceof PrivateStateError || error instanceof MetaDiagnostic)) {
+    const title = error instanceof MetaDiagnostic ? 'Marketing Meta verification' : 'Marketing private queue';
+    console.error(`::error title=${title}::${message}`);
   }
   console.error(message);
   process.exitCode = 1;

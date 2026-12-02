@@ -73,3 +73,17 @@ test('Meta identity mismatch and missing cover fail; manual channels never enter
   assert.equal(duePosts(state, catalog, now, { requireApproval: false }).length, 4);
   assert.deepEqual(duePosts(state, catalog, now, { requireApproval: false, channels: ['bluesky'] }).map(p => p.platform), ['bluesky']);
 });
+
+test('Meta diagnostics report safe Graph error codes without returning provider messages', async () => {
+  await assert.rejects(connectMeta('facebook', env, async () => Response.json({
+    error: { code: 190, error_subcode: 463, message: 'do not log this payload' },
+  }, { status: 400 })), error => {
+    assert.equal(error.stage, 'identity');
+    assert.equal(error.status, 400);
+    assert.equal(error.code, 190);
+    assert.equal(error.subcode, 463);
+    assert.doesNotMatch(error.message, /do not log/);
+    return true;
+  });
+  await assert.rejects(connectMeta('facebook', { META_PAGE_ID: env.META_PAGE_ID }), /META_PAGE_ACCESS_TOKEN is missing/);
+});

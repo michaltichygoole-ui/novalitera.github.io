@@ -10,42 +10,67 @@ const idFrom = data => {
   return data.id;
 };
 
+export class MetaDiagnostic extends Error {
+  constructor(stage, message, status, code, subcode) {
+    super(message);
+    this.stage = stage;
+    this.status = status;
+    this.code = Number.isInteger(code) ? code : undefined;
+    this.subcode = Number.isInteger(subcode) ? subcode : undefined;
+  }
+}
+
 export async function connectMeta(platform, env = process.env, fetcher = fetch) {
   const page = env.META_PAGE_ID;
-  const token = env.META_PAGE_ACCESS_TOKEN;
+  const token = env.META_PAGE_ACCESS_TOKEN?.trim();
   const version = env.META_GRAPH_VERSION || 'v27.0';
-  if (!numeric(page) || !token || !/^v\d{2}\.0$/.test(version)) throw new Error('Configure the Meta Page ID and access token.');
+  if (!numeric(page)) throw new MetaDiagnostic('configuration', 'META_PAGE_ID is missing or invalid.');
+  if (!token) throw new MetaDiagnostic('configuration', 'META_PAGE_ACCESS_TOKEN is missing.');
+  if (!/^v\d{2}\.0$/.test(version)) throw new MetaDiagnostic('configuration', 'META_GRAPH_VERSION is invalid.');
   const auth = bearer(token);
   const api = async (path, params, body, requestAuth = auth) => {
     const url = new URL(`https://graph.facebook.com/${version}/${path}`);
     url.search = new URLSearchParams(params);
-    const response = await fetcher(url.href, { headers: requestAuth, signal: AbortSignal.timeout(20000), redirect: 'error',
-      ...(body && { method: 'POST', body }) });
-    if (!response.ok) throw new PlatformError('Meta Graph API', response);
-    return response.json();
+    const stage = path === 'me' ? 'identity' : path === 'debug_token' ? 'token-introspection' : 'publication';
+    let response;
+    try {
+      response = await fetcher(url.href, { headers: requestAuth, signal: AbortSignal.timeout(20000), redirect: 'error',
+        ...(body && { method: 'POST', body }) });
+    } catch {
+      throw new MetaDiagnostic(stage, 'Could not reach Meta Graph API.');
+    }
+    const result = await response.json().catch(() => null);
+    if (!response.ok || result?.error) {
+      const error = new MetaDiagnostic(stage, 'Meta Graph API rejected the request.', response.status,
+        result?.error?.code, result?.error?.error_subcode);
+      error.retryAt = new PlatformError('Meta Graph API', response).retryAt;
+      throw error;
+    }
+    if (!result) throw new MetaDiagnostic(stage, 'Meta Graph API returned an invalid response.');
+    return result;
   };
   if (!metaPlatforms.includes(platform)) throw new Error('Select Facebook or Instagram.');
   const identity = await api('me', { fields: platform === 'instagram' ? 'id,instagram_business_account{id,username}' : 'id' });
-  if (identity.id !== page) throw new Error('Unexpected Facebook Page identity.');
+  if (identity.id !== page) throw new MetaDiagnostic('identity', 'Unexpected Facebook Page identity. Use the Page Access Token.');
   let tokenExpiresAt;
   let permissions;
   if (env.META_APP_ACCESS_TOKEN) {
     const { data } = await api('debug_token', { input_token: token }, undefined, bearer(env.META_APP_ACCESS_TOKEN));
-    if (data?.is_valid !== true) throw new Error('Meta Page token is invalid.');
+    if (data?.is_valid !== true) throw new MetaDiagnostic('token-introspection', 'Meta Page token is invalid.');
     const expires = [data.expires_at, data.data_access_expires_at].filter(value => Number.isInteger(value) && value > 0);
     if (expires.length) tokenExpiresAt = new Date(Math.min(...expires) * 1000).toISOString();
-    if (tokenExpiresAt && Date.parse(tokenExpiresAt) <= Date.now()) throw new Error('Meta Page token has expired.');
+    if (tokenExpiresAt && Date.parse(tokenExpiresAt) <= Date.now()) throw new MetaDiagnostic('token-introspection', 'Meta Page token has expired.');
     permissions = Array.isArray(data.scopes) ? data.scopes.filter(value => /^[a-z_]+$/.test(value)) : [];
     const required = platform === 'facebook' ? ['pages_manage_posts', 'pages_read_engagement'] :
       ['instagram_basic', 'instagram_content_publish', 'pages_read_engagement'];
-    if (!required.every(scope => permissions.includes(scope))) throw new Error('Meta token lacks required permissions.');
+    if (!required.every(scope => permissions.includes(scope))) throw new MetaDiagnostic('token-introspection', 'Meta token lacks required permissions.');
   }
   if (platform === 'facebook') return { api, page, account: page, tokenExpiresAt, permissions };
   const expected = env.INSTAGRAM_USERNAME?.toLowerCase();
   const account = identity.instagram_business_account;
   if (!expected || !numeric(account?.id) || account.username?.toLowerCase() !== expected ||
       (env.META_INSTAGRAM_ID && account.id !== env.META_INSTAGRAM_ID)) {
-    throw new Error('Unexpected Instagram professional account.');
+    throw new MetaDiagnostic('identity', 'Unexpected Instagram professional account.');
   }
   return { api, page, ig: account.id, account: account.username, tokenExpiresAt, permissions };
 }
