@@ -47,6 +47,23 @@ Přehled návštěvnosti vychází z importovaných měření a publikační evi
 | `MASTODON_BASE_URL` | `https://mastodon.social` |
 | `MARKETING_SITE_URL` | stávající adresa na GitHub Pages |
 
-Plánovaná úloha běží jednou denně. Po zapnutí zpracuje nejvýše jeden schválený příspěvek denně na platformu a střídá jazyky a tematické šablony. Termíny a denní limit vyhodnocuje v časovém pásmu Europe/Prague. U případné chyby zkontrolujte stav na platformě. Pokud příspěvek vznikl, doplňte jeho veřejnou URL. Pokud nevznikl, uzavřete položku v kalendáři. Nejednoznačně skončený pokus se automaticky neopakuje. Bluesky používá uložený klíč záznamu a před vytvořením zjišťuje, zda už záznam existuje. Mastodon používá klíč idempotence a limity oznámené instancí.
+Plánovaná úloha běží jednou denně. Po zapnutí zpracuje nejvýše jeden způsobilý příspěvek denně na platformu a střídá jazyky a tematické šablony. Termíny a denní limit vyhodnocuje v časovém pásmu Europe/Prague. U případné chyby zkontrolujte stav na platformě. Pokud příspěvek vznikl, doplňte jeho veřejnou URL. Pokud nevznikl, uzavřete položku v kalendáři. Nejednoznačně skončený pokus se automaticky neopakuje. Bluesky používá uložený klíč záznamu a před vytvořením zjišťuje, zda už záznam existuje. Mastodon používá klíč idempotence a limity oznámené instancí.
 
 Testy spustíte přes `npm test`, dry-run přes `npm run marketing:plan` a web sestavíte příkazem `npm run build`.
+
+## Publikování bez schvalování každé položky
+
+Nastav v repozitáři proměnnou `MARKETING_REQUIRE_APPROVAL=false`, pokud má plán
+pracovat přímo s koncepty pro Bluesky a Mastodon. Pořád platí datum publikace,
+denní limit a ochrana proti duplicitám. Koncept zůstane ve frontě až do pokusu
+o odeslání. Pokud jej před termínem nechceš použít, odstraň koncept v administraci
+nebo změň datum. Pozastavené a nejednoznačně ukončené pokusy workflow
+znovu automaticky neodešle. Ruční režim schvalování obnovíš smazáním proměnné
+nebo nastavením na `true`.
+
+`MARKETING_ENABLED` je samostatný vypínač skutečného publikování. Nastavení
+povolení konceptů ho nezapíná. Místní dry-run pro frontu bez schvalování spustíš:
+
+```bash
+MARKETING_REQUIRE_APPROVAL=false npm run marketing:plan
+```

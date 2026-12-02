@@ -46,6 +46,7 @@ jobs:
           SITE_URL: ${{ vars.MARKETING_SITE_URL }}
           MARKETING_PLATFORM: ${{ inputs.platform != 'all' && inputs.platform || '' }}
           MARKETING_POST_ID: ${{ inputs.post_id }}
+          MARKETING_REQUIRE_APPROVAL: ${{ vars.MARKETING_REQUIRE_APPROVAL }}
 
   connected:
     if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-connection') || (vars.MARKETING_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.mode == 'publish')))
@@ -65,6 +66,7 @@ jobs:
           MARKETING_ENABLED: ${{ vars.MARKETING_ENABLED }}
           MARKETING_PLATFORM: ${{ inputs.platform != 'all' && inputs.platform || '' }}
           MARKETING_POST_ID: ${{ inputs.post_id }}
+          MARKETING_REQUIRE_APPROVAL: ${{ vars.MARKETING_REQUIRE_APPROVAL }}
           SITE_URL: ${{ vars.MARKETING_SITE_URL }}
           MARKETING_STATE_REPO: ${{ vars.MARKETING_STATE_REPO }}
           MARKETING_STATE_TOKEN: ${{ secrets.MARKETING_STATE_TOKEN }}

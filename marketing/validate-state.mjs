@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { marketingCatalog, normalizePost } from './model.mjs';
-import { hasApproval } from './state.mjs';
+import { hasApproval, hasDeliveryAuthorization } from './state.mjs';
 
 export function validateState(state, catalog) {
   const object = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -10,7 +10,8 @@ export function validateState(state, catalog) {
   const statuses = new Set(['draft', 'approved', 'publishing', 'published', 'closed', 'needs-review']);
   for (const [id, post] of Object.entries(state.queue)) {
     if (!object(post) || post.id !== id || !statuses.has(post.status) ||
-        normalizePost(post, catalog).id !== id || (post.status !== 'draft' && !hasApproval(post))) {
+        normalizePost(post, catalog).id !== id || (post.status === 'approved' && !hasApproval(post)) ||
+        (!['draft', 'approved'].includes(post.status) && !hasDeliveryAuthorization(post))) {
       throw new Error('Invalid entry in the marketing queue.');
     }
     if (post.status === 'published') {

@@ -107,10 +107,13 @@ export function findPost(state, id) {
 
 export const hasApproval = entry => Boolean(entry.approvedAt) && entry.approvedDigest === approvedDigest(entry);
 
+export const hasDeliveryAuthorization = post => hasApproval(post) ||
+  (Boolean(post.attemptedAt) && post.deliveryDigest === approvedDigest(post));
+
 export function recordManual(state, id, publishedUrl, now = new Date()) {
   const entry = findPost(state, id);
-  if (!['approved', 'needs-review', 'publishing'].includes(entry.status) || !hasApproval(entry)) {
-    throw new Error('A manual publication requires prior approval.');
+  if (!['approved', 'needs-review', 'publishing'].includes(entry.status) || !hasDeliveryAuthorization(entry)) {
+    throw new Error('Manual recording requires approval or a prior delivery attempt.');
   }
   const url = new URL(publishedUrl);
   if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Use an HTTPS publication URL.');
