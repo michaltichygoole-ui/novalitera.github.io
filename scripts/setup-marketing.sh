@@ -166,9 +166,10 @@ run_check() {
   gh workflow run marketing.yml --repo "$PUBLIC_REPO" --ref main \
     -f "mode=$mode" -f "platform=$platform" -f "setup_id=$marker" || return 1
   for ((ticks=0; ticks<WAIT_SECONDS; ticks+=4)); do
-    run_id=$(gh run list --repo "$PUBLIC_REPO" --workflow marketing.yml --branch main --event workflow_dispatch \
-      --limit 40 --json databaseId,displayTitle \
-      --jq ".[] | select(.displayTitle == \"Marketing $marker\") | .databaseId") || return 1
+    # Filter by the unique title locally. GitHub's filtered run list can lag
+    # behind the workflow's unfiltered list after a dispatch.
+    run_id=$(gh api "repos/$PUBLIC_REPO/actions/workflows/marketing.yml/runs" \
+      --jq ".workflow_runs[] | select(.display_title == \"Marketing $marker\" and .event == \"workflow_dispatch\" and .head_branch == \"main\") | .id") || return 1
     [[ -z $run_id ]] || break
     sleep 4
   done

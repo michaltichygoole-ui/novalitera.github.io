@@ -46,7 +46,7 @@ case "$1 $2" in
     esac ;;
   'api --method') printf '%s\\t%s\\n' "\${6#name=}" "\${8#value=}" >> "$MOCK_VARIABLES" ;;
   'workflow run') printf '%s' "\${*: -1}" > "$MOCK_MARKER" ;;
-  'run list') marker=$(cat "$MOCK_MARKER"); [[ "${'$'}*" == *"\${marker#setup_id=}"* ]]; echo 123 ;;
+  'api repos/michaltichygoole-ui/novalitera.github.io/actions/workflows/marketing.yml/runs') marker=$(cat "$MOCK_MARKER"); [[ "${'$'}*" == *"\${marker#setup_id=}"* ]]; echo 123 ;;
   'run watch') [[ \${MOCK_WATCH:-success} == success ]] ;;
   *) exit 89 ;;
 esac
