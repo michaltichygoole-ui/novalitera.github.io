@@ -110,6 +110,8 @@ export async function build({ output = new URL('dist/', root), journalRoot = new
 
   const marketing = marketingFeed({ site: site.href, languages, series, books });
   await Promise.all([
+    ...['BingSiteAuth.xml', 'google0f1456affe502586.html'].map(name =>
+      cp(new URL(name, root), new URL(name, output))),
     writeFile(new URL('.nojekyll', output), ''),
     writeFile(new URL('catalog.json', output), JSON.stringify(marketing, null, 2) + '\n'),
     writeFile(new URL('journal.json', output), JSON.stringify({ schemaVersion: 1, articles: articles.map(
