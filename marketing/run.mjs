@@ -1,8 +1,8 @@
-import { marketingCatalog } from './model.mjs';
+import { automatedPlatforms, marketingCatalog } from './model.mjs';
 import { localStore, privateGitHubStore, PrivateStateError } from './state.mjs';
 import { duePosts, publishNext } from './delivery.mjs';
 import { canPublish, trustedRun } from './guard.mjs';
-import { connect } from './connection.mjs';
+import { isEnabled, verifyChannel } from './channels.mjs';
 import { graphic } from './graphics.mjs';
 
 try {
@@ -10,8 +10,9 @@ try {
   const mode = process.argv[2] || '--dry-run';
   const platform = env.MARKETING_PLATFORM || undefined;
   const id = env.MARKETING_POST_ID || undefined;
-  const requireApproval = env.MARKETING_REQUIRE_APPROVAL !== 'false';
-  if (platform && !['bluesky', 'mastodon'].includes(platform)) throw new Error('Invalid platform.');
+  const requireApproval = channel => !['bluesky','mastodon'].includes(channel) || env.MARKETING_REQUIRE_APPROVAL !== 'false';
+  const channels = automatedPlatforms.filter(channel => isEnabled(channel, env));
+  if (platform && !automatedPlatforms.includes(platform)) throw new Error('Invalid platform.');
   if (id && !/^[a-f0-9]{32}$/.test(id)) throw new Error('Invalid post ID.');
   if (mode === '--verify-state') {
     if (!trustedRun(env) || env.GITHUB_EVENT_NAME !== 'workflow_dispatch') throw new Error('Untrusted workflow.');
@@ -20,21 +21,23 @@ try {
     console.log(JSON.stringify({ mode: 'verify-state', count: Object.keys(state.queue).length }));
   } else if (mode === '--verify-connection') {
     if (env.GITHUB_ACTIONS === 'true' && (!trustedRun(env) || env.GITHUB_EVENT_NAME !== 'workflow_dispatch')) throw new Error('Untrusted workflow.');
-    for (const channel of platform ? [platform] : ['bluesky', 'mastodon']) {
-      await connect(channel, env);
-      console.log(JSON.stringify({ mode: 'verify-connection', platform: channel, verified: true }));
+    for (const channel of platform ? [platform] : channels) {
+      const identity = await verifyChannel(channel, env);
+      console.log(JSON.stringify({ mode: 'verify-connection', platform: channel, verified: true, ...identity }));
+      if (identity.tokenExpiresAt && Date.parse(identity.tokenExpiresAt) - Date.now() < 7 * 86400000)
+        console.warn('::warning title=Meta token::Access token expires within seven days.');
     }
   } else {
     const catalog = await marketingCatalog();
     if (mode === '--publish') {
-      if (!canPublish(env)) throw new Error('Publishing is disabled.');
+      if (!canPublish(env) || (platform && !channels.includes(platform))) throw new Error('Publishing is disabled.');
       const store = await privateGitHubStore({ repo: env.MARKETING_STATE_REPO, token: env.MARKETING_STATE_TOKEN });
-      const result = await publishNext({ catalog, store, live: true, platform, id, requireApproval });
+      const result = await publishNext({ catalog, store, live: true, platform, id, requireApproval, channels });
       console.log(JSON.stringify(result));
       if (result.outcome === 'needs-review') process.exitCode = 1;
     } else if (['--catalog-only', '--dry-run'].includes(mode)) {
       const state = await localStore(env.MARKETING_STATE).read();
-      const due = duePosts(state, catalog, new Date(), { platform, id, requireApproval });
+      const due = duePosts(state, catalog, new Date(), { platform, id, requireApproval, channels });
       const examples = due.length ? due.slice(0, 2) : [...catalog.values()].slice(0, 1)
         .map(book => ({ bookId: book.id, lang: book.language, platform: 'bluesky', kind: 'intro', format: 'feed', text: book.title, campaign: 'preview' }));
       for (const post of examples) if (!post.textOnly) await graphic(post, catalog.get(post.bookId));

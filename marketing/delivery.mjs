@@ -1,22 +1,22 @@
-import { normalizePost } from './model.mjs';
+import { automatedPlatforms, normalizePost } from './model.mjs';
 import { approvedDigest, findPost, hasApproval } from './state.mjs';
 import { recordKey, socialAdapter } from './adapters.mjs';
 
 const day = 24 * 60 * 60 * 1000;
 const pragueDay = date => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(date);
-const social = post => ['bluesky', 'mastodon'].includes(post.platform);
 
 function eligible(post, requireApproval) {
+  const required = typeof requireApproval === 'function' ? requireApproval(post.platform) : requireApproval;
   return post.status === 'approved' ? hasApproval(post) :
-    !requireApproval && post.status === 'draft' && !post.attemptedAt && !post.receipt;
+    !required && post.status === 'draft' && !post.attemptedAt && !post.receipt;
 }
 
-export function duePosts(state, catalog, now = new Date(), { platform, id, requireApproval = true } = {}) {
+export function duePosts(state, catalog, now = new Date(), { platform, id, requireApproval = true, channels = automatedPlatforms } = {}) {
   const today = pragueDay(now);
   const last = channel => Object.values(state.queue).filter(post => post.platform === channel && post.receipt?.publishedAt)
     .sort((a, b) => b.receipt.publishedAt.localeCompare(a.receipt.publishedAt))[0];
-  const history = Object.fromEntries(['bluesky', 'mastodon'].map(channel => [channel, last(channel)]));
-  return Object.values(state.queue).filter(post => catalog.has(post.bookId) && social(post) &&
+  const history = Object.fromEntries(channels.map(channel => [channel, last(channel)]));
+  return Object.values(state.queue).filter(post => catalog.has(post.bookId) && channels.includes(post.platform) &&
     (!platform || post.platform === platform) && (!id || post.id === id) && eligible(post, requireApproval) && post.scheduledFor <= today)
     .sort((a, b) => Number(a.lang === history[a.platform]?.lang) - Number(b.lang === history[b.platform]?.lang) ||
       Number(a.template === history[a.platform]?.template && Boolean(history[a.platform])) -
@@ -25,9 +25,9 @@ export function duePosts(state, catalog, now = new Date(), { platform, id, requi
       a.scheduledFor.localeCompare(b.scheduledFor) || a.id.localeCompare(b.id));
 }
 
-export async function publishNext({ store, catalog, live = false, now = new Date(), adapter = socialAdapter, platform, id, requireApproval = true }) {
+export async function publishNext({ store, catalog, live = false, now = new Date(), adapter = socialAdapter, platform, id, requireApproval = true, channels }) {
   const state = await store.read();
-  const due = duePosts(state, catalog, now, { platform, id, requireApproval });
+  const due = duePosts(state, catalog, now, { platform, id, requireApproval, channels });
   if (!live) return { mode: 'dry-run', due: due.length };
   if (!due.length) return { mode: 'live', outcome: 'nothing-due' };
   const busy = (current, post) => Object.values(current.queue).some(other =>

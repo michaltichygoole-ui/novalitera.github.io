@@ -5,7 +5,7 @@ import { marketingCatalog, normalizePost, importPosts, material, root } from './
 import { approve, enqueue, findPost, importStatistics, localStore, overview, recordManual } from './state.mjs';
 import { graphic, imageAlt } from './graphics.mjs';
 import { journalDraft } from './export.mjs';
-import { connect } from './connection.mjs';
+import { channelRegistry, channelStatus, verifyChannel } from './channels.mjs';
 import { checkCaption } from './adapters.mjs';
 
 const ui = new URL('./ui/', import.meta.url);
@@ -29,6 +29,7 @@ async function readJson(request) {
 }
 
 export function createAdmin({ catalog, store }) {
+  const checks = new Map();
   function output(response, status, type, content, filename) {
     response.writeHead(status, { 'Content-Type': type,
       ...(filename && { 'Content-Disposition': `attachment; filename="${filename}"` }) });
@@ -58,10 +59,11 @@ export function createAdmin({ catalog, store }) {
       }
       if (request.method === 'GET' && path === '/api/overview') {
         const state = await store.read();
+        const statistics = overview(state);
         return json(response, { books: [...catalog.values()].map(({ id, title, language, details }) =>
           ({ id, title, language, free: Boolean(details?.free) })),
           queue: Object.values(state.queue).map(post => ({ ...post, caption: material(post, catalog.get(post.bookId)).text })),
-          statistics: overview(state) });
+          statistics, channels: channelStatus(state, statistics, process.env, checks) });
       }
       if (request.method === 'GET' && path === '/api/statistics') {
         const state = await store.read();
@@ -72,6 +74,7 @@ export function createAdmin({ catalog, store }) {
           const quote = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
           const rows = [
             ...Object.entries(report.activity).flatMap(([key, stats]) => Object.entries(stats).map(([metric, value]) => ['traffic', key, metric, value])),
+            ...Object.entries(report.search).map(([key, count]) => ['search-console', 'google', key, count]),
             ...Object.entries(report.byBook).map(([key, units]) => ['sales', key, 'units', units]),
             ...Object.entries(report.sales).map(([key, amount]) => ['sales', key, 'net revenue', amount]),
             ...publications.map(post => ['publication', post.id, post.platform, post.publishedAt, post.url]),
@@ -118,9 +121,28 @@ export function createAdmin({ catalog, store }) {
             enqueue(state, [updated]);
           });
           return json(response, { ok: true });
-        case '/api/verify':
-          try { await connect(body.platform); }
-          catch { throw new Error('Connection verification failed. Check local configuration.'); }
+        case '/api/verify': {
+          if (!Object.hasOwn(channelRegistry, body.platform) || !channelRegistry[body.platform].secret) {
+            throw new Error('Tento kanál používá export.');
+          }
+          try {
+            checks.set(body.platform, { status: 'verified', ...await verifyChannel(body.platform) });
+          } catch {
+            checks.set(body.platform, { status: 'failed' });
+            throw new Error('Ověření selhalo. Zkontroluj místní konfiguraci.');
+          }
+          return json(response, { ok: true });
+        }
+        case '/api/approve-batch':
+          if (!Array.isArray(body.ids) || !body.ids.length || body.ids.length > 200 ||
+              new Set(body.ids).size !== body.ids.length) throw new Error('Vyber 1–200 různých konceptů.');
+          await store.transaction(state => {
+            for (const id of body.ids) {
+              const post = findPost(state, id);
+              if (['bluesky', 'mastodon'].includes(post.platform)) checkCaption(post, catalog.get(post.bookId));
+              approve(state, id);
+            }
+          });
           return json(response, { ok: true });
         case '/api/approve':
           await store.transaction(state => {

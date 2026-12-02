@@ -140,7 +140,8 @@ export function recordManual(state, id, publishedUrl, now = new Date()) {
 
 const columns = {
   traffic: { date: ['date'], platform: ['platform', 'utm_source'], visits: ['visits', 'sessions'], clicks: ['clicks'],
-    impressions: ['impressions'], engagements: ['engagements', 'interactions'] },
+    impressions: ['impressions'], engagements: ['engagements', 'interactions'], reactions: ['reactions', 'likes'], shares: ['shares'] },
+  search: { date: ['date','datum'], clicks: ['clicks','kliknutí','počet kliknutí'], impressions: ['impressions','zobrazení'] },
   sales: { date: ['date', 'transaction date', 'transaction_date'], book: ['book id', 'book_id', 'primary isbn', 'primary isbn or other id', 'isbn', 'product id'],
     units: ['units', 'quantity', 'qty'], amount: ['net revenue', 'net_revenue', 'publisher revenue'],
     currency: ['currency', 'currency code', 'currency of publisher revenue'] },
@@ -160,9 +161,12 @@ export function importStatistics(state, kind, source) {
           (row.amount && !/^-?\d{1,12}(?:\.\d{1,6})?$/.test(row.amount)) ||
           (row.amount && !/^[A-Z]{3}$/.test(row.currency))) throw new Error('Invalid units, book ID, amount or currency.');
       if (!row.amount) row.currency = '';
+    } else if (kind === 'search') {
+      if (![row.clicks, row.impressions].every(value => /^\d{1,9}$/.test(value))) throw new Error('Invalid Search Console metrics.');
     } else {
-      if (!platforms.includes(row.platform) || !/^\d{1,9}$/.test(row.visits) ||
-          ['clicks', 'impressions', 'engagements'].some(key => row[key] && !/^\d{1,9}$/.test(row[key]))) throw new Error('Invalid visits, clicks or platform.');
+      const metrics = ['visits', 'clicks', 'impressions', 'engagements', 'reactions', 'shares'].map(key => row[key]);
+      if (!platforms.includes(row.platform) || !metrics.some(Boolean) ||
+          metrics.some(value => value && !/^\d{1,9}$/.test(value))) throw new Error('Invalid traffic metrics or platform.');
     }
     return row;
   });
@@ -176,17 +180,22 @@ export function importStatistics(state, kind, source) {
 export function overview(state) {
   const activity = {};
   const sales = {};
+  const search = {};
   const byBook = Object.create(null);
   for (const { kind, rows } of Object.values(state.imports)) {
     for (const row of rows) {
       if (kind === 'traffic') {
-        const channel = activity[row.platform] ??= { visits: 0, clicks: 0, impressions: 0, engagements: 0 };
-        for (const key of Object.keys(channel)) channel[key] += Number(row[key]);
-      } else {
+        const channel = activity[row.platform] ??= {};
+        for (const key of ['visits','clicks','impressions','engagements','reactions','shares']) {
+          if (row[key] !== undefined && row[key] !== '') channel[key] = (channel[key] ?? 0) + Number(row[key]);
+        }
+      } else if (kind === 'search') {
+        for (const key of ['clicks','impressions']) search[key] = (search[key] ?? 0) + Number(row[key]);
+      } else if (kind === 'sales') {
         byBook[row.book] = (byBook[row.book] ?? 0) + Number(row.units);
         if (row.currency) sales[row.currency] = Math.round(((sales[row.currency] ?? 0) + Number(row.amount)) * 1e6) / 1e6;
       }
     }
   }
-  return { activity, sales, byBook };
+  return { activity, sales, byBook, search };
 }

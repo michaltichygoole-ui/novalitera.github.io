@@ -46,7 +46,7 @@ case "$1 $2" in
     esac ;;
   'api --method') printf '%s\\t%s\\n' "\${6#name=}" "\${8#value=}" >> "$MOCK_VARIABLES" ;;
   'workflow run') printf '%s' "\${*: -1}" > "$MOCK_MARKER" ;;
-  'run list') marker=$(cat "$MOCK_MARKER"); [[ "${'$'}*" == *"\${marker#setup_id=}"* ]]; echo 123 ;;
+  'api repos/michaltichygoole-ui/novalitera.github.io/actions/workflows/marketing.yml/runs') marker=$(cat "$MOCK_MARKER"); [[ "${'$'}*" == *"\${marker#setup_id=}"* ]]; echo 123 ;;
   'run watch') [[ \${MOCK_WATCH:-success} == success ]] ;;
   *) exit 89 ;;
 esac
@@ -80,7 +80,7 @@ test('installer uses existing secrets, looks up the correlated checks, and prese
   assert.match(second.stdout, /Existující lokální stav byl zachován/);
   assert.deepEqual(JSON.parse(await readFile(env.MARKETING_STATE, 'utf8')), changed);
   const log = await readFile(env.MOCK_LOG, 'utf8');
-  assert.equal((log.match(/name=MARKETING_ENABLED/g) || []).length, 1);
+  assert.equal((log.match(/name=MARKETING_ENABLED/g) || []).length, 0);
   assert.ok(!log.includes('name=MARKETING_SITE_URL'));
   assert.ok(!log.includes('secret set'));
   assert.ok(!log.includes('mode=publish'));
