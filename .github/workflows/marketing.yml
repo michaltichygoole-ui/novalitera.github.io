@@ -18,6 +18,9 @@ on:
         description: Allow one additional approved homepage post for the specified channel
         type: boolean
         default: false
+      replaces_homepage_post:
+        description: Optional ID of the original homepage post to replace
+        type: string
       setup_id:
         description: Optional installer correlation ID
         type: string
@@ -67,6 +70,7 @@ jobs:
       - run: npm ci
       - env:
           MARKETING_PUBLISH_HOMEPAGE_NOW: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_homepage_now }}
+          MARKETING_REPLACES_HOMEPAGE: ${{ inputs.replaces_homepage_post }}
           MODE: ${{ inputs.mode || 'publish' }}
           MARKETING_ENABLED: ${{ vars.MARKETING_ENABLED }}
           MARKETING_PLATFORM: ${{ inputs.platform != 'all' && inputs.platform || '' }}

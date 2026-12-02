@@ -1,9 +1,10 @@
 import { automatedPlatforms, marketingCatalog } from './model.mjs';
-import { localStore, privateGitHubStore, PrivateStateError } from './state.mjs';
+import { findPost, hasApproval, localStore, privateGitHubStore, PrivateStateError } from './state.mjs';
 import { duePosts, publishNext } from './delivery.mjs';
 import { canPublish, trustedRun } from './guard.mjs';
 import { isEnabled, verifyChannel } from './channels.mjs';
 import { MetaDiagnostic } from './meta.mjs';
+import { retireHomepage } from './retire-homepage.mjs';
 import { graphic } from './graphics.mjs';
 
 try {
@@ -35,7 +36,32 @@ try {
       const store = await privateGitHubStore({ repo: env.MARKETING_STATE_REPO, token: env.MARKETING_STATE_TOKEN });
       const homepageNow = env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.MARKETING_PUBLISH_HOMEPAGE_NOW === 'true';
       if (homepageNow && (!platform || !id)) throw new Error('Immediate homepage publishing requires a channel and post ID.');
-      const result = await publishNext({ catalog, store, live: true, platform, id, requireApproval, channels, homepageNow });
+      const replaces = env.MARKETING_REPLACES_HOMEPAGE || undefined;
+      if (replaces) {
+        const state = await store.read();
+        const original = findPost(state, replaces);
+        const replacement = findPost(state, id);
+        if (!homepageNow || id === replaces || !hasApproval(replacement) ||
+            replacement.destination !== 'homepage' || original.destination !== 'homepage' ||
+            original.platform !== platform || replacement.platform !== platform ||
+            original.campaign !== replacement.campaign || original.lang !== replacement.lang ||
+            original.status !== 'published' || !original.receipt?.platformId) throw new Error('Invalid homepage replacement.');
+      }
+      const result = await publishNext({ catalog, store, live: true, platform, id, requireApproval, channels, homepageNow, replaces });
+      if (replaces) {
+        const state = await store.read();
+        const replacement = findPost(state, id);
+        const original = findPost(state, replaces);
+        if (replacement.status === 'published' && replacement.receipt && !original.receipt.withdrawnAt) {
+          if (await retireHomepage(original, env)) {
+            await store.transaction(current => {
+              findPost(current, replaces).receipt.withdrawnAt = new Date().toISOString();
+            });
+          } else {
+            console.warn('Instagram original must be archived in the Instagram app.');
+          }
+        }
+      }
       console.log(JSON.stringify(result));
       if (result.outcome === 'needs-review') process.exitCode = 1;
     } else if (['--catalog-only', '--dry-run'].includes(mode)) {
