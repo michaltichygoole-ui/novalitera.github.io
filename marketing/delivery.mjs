@@ -25,7 +25,7 @@ export function duePosts(state, catalog, now = new Date(), { platform, id, requi
       a.scheduledFor.localeCompare(b.scheduledFor) || a.id.localeCompare(b.id));
 }
 
-export async function publishNext({ store, catalog, live = false, now = new Date(), adapter = socialAdapter, platform, id, requireApproval = true, channels, homepageNow = false }) {
+export async function publishNext({ store, catalog, live = false, now = new Date(), adapter = socialAdapter, platform, id, requireApproval = true, channels, homepageNow = false, replaces }) {
   const state = await store.read();
   const due = duePosts(state, catalog, now, { platform, id, requireApproval, channels })
     .filter(post => !homepageNow || (platform && id && post.destination === 'homepage' && hasApproval(post)));
@@ -35,7 +35,7 @@ export async function publishNext({ store, catalog, live = false, now = new Date
     other.platform === post.platform && (other.status === 'publishing' ||
     (!other.receipt && other.attemptedAt && now - Date.parse(other.attemptedAt) < day) ||
     (other.receipt && !(id && other.receipt.withdrawnAt) &&
-      (!homepageNow || other.destination === 'homepage') &&
+      (!homepageNow || (other.destination === 'homepage' && other.id !== replaces)) &&
       pragueDay(new Date(other.receipt.publishedAt)) === pragueDay(now)) ||
     (other.retryAt && now < Date.parse(other.retryAt))));
   const entry = due.find(post => !busy(state, post));
