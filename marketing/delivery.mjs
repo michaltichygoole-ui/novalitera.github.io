@@ -33,7 +33,8 @@ export async function publishNext({ store, catalog, live = false, now = new Date
   const busy = (current, post) => Object.values(current.queue).some(other =>
     other.platform === post.platform && (other.status === 'publishing' ||
     (!other.receipt && other.attemptedAt && now - Date.parse(other.attemptedAt) < day) ||
-    (other.receipt && pragueDay(new Date(other.receipt.publishedAt)) === pragueDay(now)) ||
+    (other.receipt && !(id && other.receipt.withdrawnAt) &&
+      pragueDay(new Date(other.receipt.publishedAt)) === pragueDay(now)) ||
     (other.retryAt && now < Date.parse(other.retryAt))));
   const entry = due.find(post => !busy(state, post));
   if (!entry) return { mode: 'live', outcome: 'held' };

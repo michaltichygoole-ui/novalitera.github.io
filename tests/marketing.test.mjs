@@ -283,3 +283,19 @@ test('successful publication yesterday does not block the next Prague calendar d
   assert.equal(result.outcome, 'published');
   assert.equal(state.queue[next.id].status, 'published');
 });
+
+test('only a targeted run can replace a same-day post that the publisher withdrew', async () => {
+  const prior = normalize({ text: 'Withdrawn test post.' });
+  const next = normalize({ text: 'Replacement test post.' });
+  const state = emptyState();
+  enqueue(state, [prior, next]);
+  state.queue[prior.id].status = 'published';
+  state.queue[prior.id].receipt = { url: 'https://example.test/receipt',
+    publishedAt: '2026-12-02T08:00:00Z', withdrawnAt: '2026-12-02T08:30:00Z' };
+  const store = { read: async () => copy(state), transaction: async update => update(state) };
+  const args = { catalog, store, now, live: true, requireApproval: false,
+    adapter: () => async () => ({ url: 'https://example.test/replacement' }) };
+  assert.equal((await publishNext(args)).outcome, 'held');
+  assert.equal((await publishNext({ ...args, id: next.id })).outcome, 'published');
+  assert.equal(state.queue[prior.id].receipt.url, 'https://example.test/receipt');
+});
