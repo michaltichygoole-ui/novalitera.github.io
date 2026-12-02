@@ -40,3 +40,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:380px) { .fields,.report { grid-template-columns:1fr; } }
 
 @media (max-width:680px) { .fields label:first-child { grid-column:1 / -1; } }
+
+.art-preview { display:block; max-width:min(100%,360px); height:auto; margin-block:.55rem; }
+.art-preview:not([src]) { display:none; }
+
+input[type=checkbox] { width:auto; }

@@ -35,20 +35,11 @@ Texty lze importovat jako JSON pole objektů nebo CSV s hlavičkou. Formáty jso
 ]
 ```
 
-Volitelná pole jsou `text`, `graphicText` a `source`. U sloganu dodejte vlastní text, u ukázky text i zdroj. Termíny ve frontě jsou kalendářní dny v UTC. U delších textů pro Bluesky nebo Mastodon doplňte kratší schválenou verzi včetně prostoru pro odkaz.
+Volitelná pole jsou `text`, `graphicText` a `source`. U sloganu dodejte vlastní text, u ukázky text i zdroj. Termíny ve frontě jsou kalendářní dny v časovém pásmu Europe/Prague. U delších textů pro Bluesky nebo Mastodon doplňte kratší schválenou verzi včetně prostoru pro odkaz.
 
 ## GitHub Actions
 
-Naplánovaná úloha jednou týdně kontroluje veřejný katalog v režimu dry-run. Ruční spuštění workflow má také výchozí dry-run. Místní `npm run marketing:plan` ukáže počet schválených, splatných příspěvků ve vlastní frontě. Tyto režimy nevolají publikační API.
-
-Pro volitelné skutečné publikování zřiďte prostředí GitHub `marketing-live` a omezte ho na `main`. Pokud to vaše nastavení GitHubu podporuje, zapněte požadované schválení prostředí. Workflow nespouštějte s vlastními účty, dokud nezkontrolujete pravidla vybraných platforem a povolení k publikaci.
-
-- GitHub Actions variable `MARKETING_STATE_REPO` musí ukazovat na soukromý repozitář určený pro marketingová data. Na jeho větvi `main` vytvořte ze souboru místního stavu kořenový `marketing-state.json`. Upravujte ho přes místní administraci spuštěnou s `MARKETING_STATE` nastaveným na soubor v soukromém pracovním adresáři. Před editací stáhněte aktuální stav. Po kontrole změny uložte do soukromého repozitáře bez přepisování historie. Tím si nevymažete publikační evidenci z workflow.
-- V prostředí `marketing-live` uložte `MARKETING_STATE_TOKEN` jako GitHub Secret s minimálními oprávněními Contents read/write pouze pro soukromý repozitář. Pro Bluesky přidejte Secrets `BLUESKY_HANDLE` a `BLUESKY_APP_PASSWORD` pro účet na bsky.social. Pro Mastodon přidejte Actions variable `MASTODON_INSTANCE` s adresou HTTPS instance a Secret `MASTODON_TOKEN` s oprávněními k obrázkům a příspěvkům. Pro vlastní doménu použijte variable `MARKETING_SITE_URL`. Hodnoty přístupových údajů nepatří do stavu ani do verzovaných souborů.
-- V záložce Actions spusťte **NOVALITERA Marketing Engine** na větvi `main` s volbou `publish`. Job zpracuje nejvýše jeden schválený a splatný příspěvek za 24 hodin napříč oběma sociálními platformami. Konfigurace používá oficiální API Bluesky a Mastodon. Záznam o pokusu se ukládá před odesláním pod podmínkou aktuální verze souboru. Mastodon dostává také klíč idempotence.
-- Po nejistém výsledku ověřte účet na platformě. Pokud příspěvek vznikl, uložte jeho URL. Jinak položku uzavřete v administraci. Workflow takovou položku automaticky neodešle znovu. Omezení uvedené v hlavičce `Retry-After` blokuje další pokusy do vypršení intervalu.
-
-Workflow nevytváří veřejné artefakty se soukromými údaji. Produkční publikace vyžaduje vlastní přístupové údaje a soukromé úložiště. Ani jedno není nutné pro místní přípravu, export, testy nebo plánovanou kontrolu.
+Aktuální postup ověření účtů, soukromé fronty a publikace je v [MARKETING.md](../MARKETING.md).
 
 ## Statistiky
 

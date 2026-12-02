@@ -60,6 +60,28 @@ function entry(post, book) {
   const details = node('details');
   details.append(node('summary', 'Zobrazit text příspěvku'), node('p', post.caption, 'caption'));
   item.append(details);
+  const preview = node('img');
+  preview.alt = post.alt || book.title;
+  preview.className = 'art-preview';
+  item.append(action('Náhled grafiky', async () => {
+    const response = await request('/api/export?' + new URLSearchParams({ id: post.id, type: 'png' }));
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.src = URL.createObjectURL(await response.blob());
+    return 'Náhled je připraven.';
+  }), preview);
+  if (post.status === 'draft') {
+    const edit = node('details');
+    const text = node('textarea');
+    text.value = post.text;
+    text.setAttribute('aria-label', 'Text příspěvku');
+    const date = node('input');
+    date.type = 'date';
+    date.value = post.scheduledFor;
+    date.setAttribute('aria-label', 'Termín publikace');
+    edit.append(node('summary', 'Upravit koncept'), text, date, action('Uložit změny', () =>
+      update('edit', { id: post.id, text: text.value, scheduledFor: date.value }, 'Koncept byl upraven.')));
+    item.append(edit);
+  }
   const controls = node('div', undefined, 'actions');
   if (post.status === 'draft') {
     controls.append(action('Schválit', () => update('approve', { id: post.id }, 'Příspěvek je schválený.')),
@@ -69,7 +91,9 @@ function entry(post, book) {
   controls.append(action('Text TXT', () => download(post.id, 'caption')),
     action('PNG 1080 × 1080', () => download(post.id, 'png', 'square')),
     action('PNG 1000 × 1500', () => download(post.id, 'png', 'portrait')),
-    action('PNG 1080 × 1920', () => download(post.id, 'png', 'story')));
+    action('PNG 1080 × 1920', () => download(post.id, 'png', 'story')),
+    action('PNG 1200 × 630', () => download(post.id, 'png', 'landscape')),
+    action('PNG 1080 × 1350', () => download(post.id, 'png', 'feed')));
   if (post.platform === 'journal') controls.append(action('Koncept Markdown', () => download(post.id, 'journal')));
   if (['approved', 'needs-review', 'publishing'].includes(post.status)) {
     const label = node('label', 'Adresa zveřejněného příspěvku');
@@ -132,7 +156,22 @@ function handle(id, callback) {
   });
 }
 
-draft.elements.scheduledFor.value = new Date().toISOString().slice(0, 10);
+draft.elements.scheduledFor.value = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date());
+for (const channel of ['bluesky', 'mastodon']) document.querySelector('#connections').append(
+  action('Ověřit ' + channel, async () => {
+    await request('/api/verify', { platform: channel });
+    return 'Identita účtu ověřena.';
+  }));
+for (const format of ['csv', 'json']) document.querySelector('#statistics-exports').append(
+  action('Export ' + format.toUpperCase(), async () => {
+    const response = await request('/api/statistics?format=' + format);
+    const object = URL.createObjectURL(await response.blob());
+    const link = node('a');
+    link.href = object;
+    link.download = 'novalitera-statistics.' + format;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(object), 1000);
+  }));
 handle('draft', values => update('draft', values, result => result.added ? 'Koncept byl uložen.' : 'Stejný příspěvek už v kalendáři existuje.'));
 handle('import', async ({ file }) => update('import', { payload: await file.text(), type: file.name.toLowerCase().endsWith('.csv') ? 'csv' : 'json' },
   result => `Importováno konceptů: ${result.added}.`));
