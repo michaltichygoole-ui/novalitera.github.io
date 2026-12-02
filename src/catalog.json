@@ -1,0 +1,739 @@
+{
+  "series": [
+    {
+      "id": "t857HQAAABDN0M",
+      "url": "https://play.google.com/store/books/series?id=t857HQAAABDN0M",
+      "title": "Из жизни миллениала",
+      "checkedOn": "2026-12-02",
+      "language": "ru"
+    },
+    {
+      "id": "eCJ6HQAAABADPM",
+      "url": "https://play.google.com/store/books/series?id=eCJ6HQAAABADPM",
+      "title": "Ze života mileniála",
+      "checkedOn": "2026-12-02",
+      "language": "cs"
+    },
+    {
+      "id": "6UR7HQAAABCTWM",
+      "url": "https://play.google.com/store/books/series?id=6UR7HQAAABCTWM",
+      "title": "Life as a Millennial",
+      "checkedOn": "2026-12-02",
+      "language": "en"
+    },
+    {
+      "id": "VoF7HQAAABAsnM",
+      "url": "https://play.google.com/store/books/series?id=VoF7HQAAABAsnM",
+      "title": "La vie d’un millénial",
+      "checkedOn": "2026-12-02",
+      "language": "fr"
+    },
+    {
+      "id": "UIF7HQAAABAqnM",
+      "url": "https://play.google.com/store/books/series?id=UIF7HQAAABAqnM",
+      "title": "De la vida de un milénial",
+      "checkedOn": "2026-12-02",
+      "language": "es"
+    }
+  ],
+  "books": [
+    {
+      "id": "6xUuEgAAQBAJ",
+      "seriesId": "t857HQAAABDN0M",
+      "position": 1,
+      "title": "Из жизни миллениала 1: Мир обновился. А инструкция к жизни — нет.",
+      "authors": [
+        "Михал Тихи"
+      ],
+      "language": "ru",
+      "genres": [
+        "Humor",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Anecdotes, Epigrams & Quotations",
+        "Social Science / Sociology / General",
+        "Humor / General"
+      ],
+      "url": "https://play.google.com/store/books/details?id=6xUuEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/6xUuEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "TTUwEgAAQBAJ",
+      "seriesId": "t857HQAAABDN0M",
+      "position": 2,
+      "title": "Из жизни миллениала 2: Поколение в ловушке",
+      "authors": [
+        "Михал Тихи"
+      ],
+      "language": "ru",
+      "genres": [
+        "Humor",
+        "Business & Economics",
+        "Political Science"
+      ],
+      "genrePaths": [
+        "Humor / Topic / Animals",
+        "Business & Economics / Real Estate / General",
+        "Political Science / Public Policy / Social Services & Welfare"
+      ],
+      "url": "https://play.google.com/store/books/details?id=TTUwEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/TTUwEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "SDcwEgAAQBAJ",
+      "seriesId": "t857HQAAABDN0M",
+      "position": 3,
+      "title": "Из жизни миллениала 3: Поколение в переработках",
+      "authors": [
+        "Михал Тихи"
+      ],
+      "language": "ru",
+      "genres": [
+        "Humor",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Topic / Business & Professional",
+        "Social Science / Essays",
+        "Humor / Form / Essays"
+      ],
+      "url": "https://play.google.com/store/books/details?id=SDcwEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/SDcwEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "SDgwEgAAQBAJ",
+      "seriesId": "t857HQAAABDN0M",
+      "position": 4,
+      "title": "Из жизни миллениала 4: Поколение на батарейках",
+      "authors": [
+        "Михал Тихи"
+      ],
+      "language": "ru",
+      "genres": [
+        "Humor",
+        "Nature"
+      ],
+      "genrePaths": [
+        "Humor / Topic / Animals",
+        "Humor / Form / Essays",
+        "Nature / Environmental Conservation & Protection"
+      ],
+      "url": "https://play.google.com/store/books/details?id=SDgwEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/SDgwEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "TTswEgAAQBAJ",
+      "seriesId": "t857HQAAABDN0M",
+      "position": 5,
+      "title": "Из жизни миллениала 5: Поколение на автопилоте",
+      "authors": [
+        "Михал Тихи"
+      ],
+      "language": "ru",
+      "genres": [
+        "Humor",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Topic / Animals",
+        "Humor / Form / Essays",
+        "Social Science / Media Studies"
+      ],
+      "url": "https://play.google.com/store/books/details?id=TTswEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/TTswEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "hTwwEgAAQBAJ",
+      "seriesId": "t857HQAAABDN0M",
+      "position": 6,
+      "title": "Из жизни миллениала 6: Поколение в терапии",
+      "authors": [
+        "Михал Тихи"
+      ],
+      "language": "ru",
+      "genres": [
+        "Humor",
+        "Family & Relationships",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Family & Relationships / Love & Romance",
+        "Social Science / Sociology / General"
+      ],
+      "url": "https://play.google.com/store/books/details?id=hTwwEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/hTwwEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "q8olEgAAQBAJ",
+      "seriesId": "eCJ6HQAAABADPM",
+      "position": 1,
+      "title": "Ze života mileniála — Kniha první: Svět se aktualizoval. Náš návod zůstal starý.",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "cs",
+      "genres": [
+        "Humor"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Humor / Topic / Generational",
+        "Humor / Topic / Men, Women & Relationships"
+      ],
+      "url": "https://play.google.com/store/books/details?id=q8olEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/q8olEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "t9smEgAAQBAJ",
+      "seriesId": "eCJ6HQAAABADPM",
+      "position": 2,
+      "title": "Ze života mileniála — Kniha druhá: Generace v pasti",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "cs",
+      "genres": [
+        "Humor",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Humor / Topic / Generational",
+        "Social Science / Sociology / Urban"
+      ],
+      "url": "https://play.google.com/store/books/details?id=t9smEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/t9smEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "A-QmEgAAQBAJ",
+      "seriesId": "eCJ6HQAAABADPM",
+      "position": 3,
+      "title": "Ze života mileniála — Kniha třetí: Generace v přesčase",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "cs",
+      "genres": [
+        "Humor"
+      ],
+      "genrePaths": [
+        "Humor / Topic / Business & Professional",
+        "Humor / Form / Essays",
+        "Humor / Topic / Generational"
+      ],
+      "url": "https://play.google.com/store/books/details?id=A-QmEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/A-QmEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "mB4nEgAAQBAJ",
+      "seriesId": "eCJ6HQAAABADPM",
+      "position": 4,
+      "title": "Ze života mileniála — Kniha čtvrtá: Generace na baterky",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "cs",
+      "genres": [
+        "Humor"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Humor / Topic / Generational",
+        "Humor / Topic / Politics"
+      ],
+      "url": "https://play.google.com/store/books/details?id=mB4nEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/mB4nEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "rZInEgAAQBAJ",
+      "seriesId": "eCJ6HQAAABADPM",
+      "position": 5,
+      "title": "Ze života mileniála — Kniha pátá: Generace na autopilota",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "cs",
+      "genres": [
+        "Humor"
+      ],
+      "genrePaths": [
+        "Humor / Topic / Generational",
+        "Humor / Form / Essays",
+        "Humor / General"
+      ],
+      "url": "https://play.google.com/store/books/details?id=rZInEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/rZInEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "GronEgAAQBAJ",
+      "seriesId": "eCJ6HQAAABADPM",
+      "position": 6,
+      "title": "Ze života mileniála - Kniha šestá: Generace v terapii",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "cs",
+      "genres": [
+        "Humor"
+      ],
+      "genrePaths": [
+        "Humor / Topic / Generational",
+        "Humor / Topic / Men, Women & Relationships",
+        "Humor / Form / Essays",
+        "Humor / Topic / Marriage & Family",
+        "Humor / Topic / Internet & Social Media",
+        "Humor / General"
+      ],
+      "url": "https://play.google.com/store/books/details?id=GronEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/GronEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "Vp8sEgAAQBAJ",
+      "seriesId": "6UR7HQAAABCTWM",
+      "position": 1,
+      "title": "Life as a Millennial 1: The World Updated. Our Life Manual Didn't.",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "en",
+      "genres": [
+        "Humor",
+        "Social Science",
+        "Self-Help"
+      ],
+      "genrePaths": [
+        "Humor / Form / Jokes & Riddles",
+        "Social Science / Sociology / General",
+        "Humor / Form / Trivia",
+        "Humor / Topic / Animals",
+        "Humor / Topic / Language",
+        "Self-Help / Personal Growth / General"
+      ],
+      "url": "https://play.google.com/store/books/details?id=Vp8sEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/Vp8sEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "3J8sEgAAQBAJ",
+      "seriesId": "6UR7HQAAABCTWM",
+      "position": 2,
+      "title": "Life as a Millennial 2: Generation Locked Out",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "en",
+      "genres": [
+        "Humor",
+        "Business & Economics",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Jokes & Riddles",
+        "Business & Economics / Economics / General",
+        "Social Science / Sociology / General"
+      ],
+      "url": "https://play.google.com/store/books/details?id=3J8sEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/3J8sEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "I6EsEgAAQBAJ",
+      "seriesId": "6UR7HQAAABCTWM",
+      "position": 3,
+      "title": "Life as a Millennial 3: The Overtime Generation",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "en",
+      "genres": [
+        "Humor",
+        "Business & Economics",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Comic Strips & Cartoons",
+        "Humor / Topic / Animals",
+        "Business & Economics / Human Resources & Personnel Management",
+        "Social Science / Sociology / General"
+      ],
+      "url": "https://play.google.com/store/books/details?id=I6EsEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/I6EsEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "06EsEgAAQBAJ",
+      "seriesId": "6UR7HQAAABCTWM",
+      "position": 4,
+      "title": "Life as a Millennial 4: The Battery-Powered Generation",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "en",
+      "genres": [
+        "Humor",
+        "Nature",
+        "Business & Economics",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Comic Strips & Cartoons",
+        "Humor / Topic / Animals",
+        "Nature / Environmental Conservation & Protection",
+        "Business & Economics / Development / Sustainable Development",
+        "Social Science / Sociology / General"
+      ],
+      "url": "https://play.google.com/store/books/details?id=06EsEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/06EsEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "WKMsEgAAQBAJ",
+      "seriesId": "6UR7HQAAABCTWM",
+      "position": 5,
+      "title": "Life as a Millennial 5: The Autopilot Generation",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "en",
+      "genres": [
+        "Humor",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Jokes & Riddles",
+        "Humor / Topic / Language",
+        "Social Science / Media Studies"
+      ],
+      "url": "https://play.google.com/store/books/details?id=WKMsEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/WKMsEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "waMsEgAAQBAJ",
+      "seriesId": "6UR7HQAAABCTWM",
+      "position": 6,
+      "title": "Life of a Millennial 6: Generations in Therapy",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "en",
+      "genres": [
+        "Humor",
+        "Social Science",
+        "Family & Relationships"
+      ],
+      "genrePaths": [
+        "Humor / Form / Comic Strips & Cartoons",
+        "Humor / Topic / Marriage & Family",
+        "Social Science / Sociology / General",
+        "Family & Relationships / Love & Romance"
+      ],
+      "url": "https://play.google.com/store/books/details?id=waMsEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/waMsEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "eg8uEgAAQBAJ",
+      "seriesId": "VoF7HQAAABAsnM",
+      "position": 1,
+      "title": "La vie d’un millénial 1: Le monde a changé. Notre mode d’emploi, non.",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "fr",
+      "genres": [
+        "Humor",
+        "Computers",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Computers / Social Aspects",
+        "Social Science / Anthropology / Cultural & Social"
+      ],
+      "url": "https://play.google.com/store/books/details?id=eg8uEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/eg8uEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "rQ8uEgAAQBAJ",
+      "seriesId": "VoF7HQAAABAsnM",
+      "position": 2,
+      "title": "La vie d’un millénial 2: Génération piégée",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "fr",
+      "genres": [
+        "Business & Economics",
+        "Humor",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Business & Economics / Real Estate / General",
+        "Humor / Form / Essays",
+        "Social Science / Social Classes & Economic Disparity"
+      ],
+      "url": "https://play.google.com/store/books/details?id=rQ8uEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/rQ8uEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "_A8uEgAAQBAJ",
+      "seriesId": "VoF7HQAAABAsnM",
+      "position": 3,
+      "title": "La vie d’un millénial 3: Génération en heures supplémentaires",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "fr",
+      "genres": [
+        "Humor",
+        "Business & Economics",
+        "Computers"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Business & Economics / Labor / General",
+        "Computers / Social Aspects"
+      ],
+      "url": "https://play.google.com/store/books/details?id=_A8uEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/_A8uEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "oxEuEgAAQBAJ",
+      "seriesId": "VoF7HQAAABAsnM",
+      "position": 4,
+      "title": "La vie d’un millénial 4: Génération sur batterie",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "fr",
+      "genres": [
+        "Humor",
+        "Nature",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Nature / Environmental Conservation & Protection",
+        "Social Science / Media Studies"
+      ],
+      "url": "https://play.google.com/store/books/details?id=oxEuEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/oxEuEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "SxIuEgAAQBAJ",
+      "seriesId": "VoF7HQAAABAsnM",
+      "position": 5,
+      "title": "La vie d’un millénial 5: Génération en pilote automatique",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "fr",
+      "genres": [
+        "Humor",
+        "Social Science",
+        "Computers"
+      ],
+      "genrePaths": [
+        "Humor / General",
+        "Social Science / Media Studies",
+        "Computers / Social Aspects"
+      ],
+      "url": "https://play.google.com/store/books/details?id=SxIuEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/SxIuEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "pxIuEgAAQBAJ",
+      "seriesId": "VoF7HQAAABAsnM",
+      "position": 6,
+      "title": "La vie d’un millénial 6: Génération en thérapie",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "fr",
+      "genres": [
+        "Humor",
+        "Family & Relationships",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Family & Relationships / General",
+        "Social Science / Popular Culture"
+      ],
+      "url": "https://play.google.com/store/books/details?id=pxIuEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/pxIuEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "Mu4tEgAAQBAJ",
+      "seriesId": "UIF7HQAAABAqnM",
+      "position": 1,
+      "title": "De la vida de un milénial 1: El mundo se actualizó. Nuestro manual de vida, no.",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "es",
+      "genres": [
+        "Humor"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Humor / General",
+        "Humor / Topic / Politics",
+        "Humor / Topic / Aging"
+      ],
+      "url": "https://play.google.com/store/books/details?id=Mu4tEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/Mu4tEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "BgkuEgAAQBAJ",
+      "seriesId": "UIF7HQAAABAqnM",
+      "position": 2,
+      "title": "De la vida de un milénial 2: Generación atrapada",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "es",
+      "genres": [
+        "Humor",
+        "Social Science",
+        "Political Science",
+        "Business & Economics"
+      ],
+      "genrePaths": [
+        "Humor / General",
+        "Social Science / Sociology / Urban",
+        "Political Science / Public Policy / Economic Policy",
+        "Business & Economics / Real Estate / General"
+      ],
+      "url": "https://play.google.com/store/books/details?id=BgkuEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/BgkuEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "8QkuEgAAQBAJ",
+      "seriesId": "UIF7HQAAABAqnM",
+      "position": 3,
+      "title": "De la vida de un milénial 3: Generación en horas extra",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "es",
+      "genres": [
+        "Humor",
+        "Literary Collections",
+        "Social Science",
+        "Business & Economics"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Humor / General",
+        "Humor / Topic / Business & Professional",
+        "Humor / Topic / Generational",
+        "Humor / Topic / Celebrity & Popular Culture",
+        "Literary Collections / Essays",
+        "Social Science / Anthropology / Cultural & Social",
+        "Social Science / Media Studies",
+        "Business & Economics / Workplace Culture",
+        "Business & Economics / Careers / General",
+        "Business & Economics / Organizational Development",
+        "Social Science / Sociology / General",
+        "Social Science / Social Classes & Economic Disparity",
+        "Social Science / Sociology / Social Theory"
+      ],
+      "url": "https://play.google.com/store/books/details?id=8QkuEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/8QkuEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "TwouEgAAQBAJ",
+      "seriesId": "UIF7HQAAABAqnM",
+      "position": 4,
+      "title": "De la vida de un milénial 4: Generación a pilas",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "es",
+      "genres": [
+        "Science",
+        "Humor",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Science / Life Sciences / Ecology",
+        "Humor / Topic / Aging",
+        "Social Science / Technology Studies"
+      ],
+      "url": "https://play.google.com/store/books/details?id=TwouEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/TwouEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "FQsuEgAAQBAJ",
+      "seriesId": "UIF7HQAAABAqnM",
+      "position": 5,
+      "title": "De la vida de un milénial 5: Generación en piloto automático",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "es",
+      "genres": [
+        "Humor",
+        "Social Science",
+        "Technology & Engineering"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Social Science / Media Studies",
+        "Technology & Engineering / Social Aspects"
+      ],
+      "url": "https://play.google.com/store/books/details?id=FQsuEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/FQsuEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "qg0uEgAAQBAJ",
+      "seriesId": "UIF7HQAAABAqnM",
+      "position": 6,
+      "title": "De la vida de un milénial 6: Generación en terapia",
+      "authors": [
+        "Michal Tichý"
+      ],
+      "language": "es",
+      "genres": [
+        "Humor",
+        "Family & Relationships",
+        "Social Science"
+      ],
+      "genrePaths": [
+        "Humor / Form / Essays",
+        "Family & Relationships / Divorce & Separation",
+        "Social Science / Sociology / Marriage & Family"
+      ],
+      "url": "https://play.google.com/store/books/details?id=qg0uEgAAQBAJ",
+      "coverSource": "https://play.google.com/books/publisher/content/images/frontcover/qg0uEgAAQBAJ?fife",
+      "checkedOn": "2026-12-02"
+    }
+  ]
+}
