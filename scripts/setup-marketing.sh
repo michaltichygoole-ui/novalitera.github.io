@@ -214,6 +214,9 @@ configure_channel() {
   known_secrets=$(gh api --paginate "repos/$PUBLIC_REPO/environments/$LIVE_ENV/secrets" --jq '.secrets[].name')
   case "$name" in
     meta)
+      if [[ ${2:-} == --rotate-token ]]; then
+        known_secrets=$(awk '$0 != "META_PAGE_ACCESS_TOKEN"' <<< "$known_secrets")
+      fi
       set_variables 'META_PAGE_ID=1409334285605655' 'INSTAGRAM_USERNAME=novalitera.books' 'META_INSTAGRAM_ID=17841462361385894'
       if [[ -z $(variable_value META_GRAPH_VERSION) ]]; then set_variables 'META_GRAPH_VERSION=v27.0'; fi
       store_secret META_PAGE_ACCESS_TOKEN https://developers.facebook.com/tools/explorer/ 'Vlož Page Access Token cílové Facebook stránky.'
@@ -263,7 +266,11 @@ else
       say 'Nastavené názvy Environment Secrets:'
       gh api --paginate "repos/$PUBLIC_REPO/environments/$LIVE_ENV/secrets" --jq '.secrets[].name'
       ;;
-    --meta|--threads|--pinterest|--tumblr|--telegram) configure_channel "${mode#--}" ;;
+    --meta)
+      [[ -z $channel || $channel == --rotate-token ]] || die 'Použij --meta nebo --meta --rotate-token.'
+      configure_channel meta "$channel"
+      ;;
+    --threads|--pinterest|--tumblr|--telegram) configure_channel "${mode#--}" ;;
     --all)
       configure_channel meta
       for name in threads tumblr telegram; do

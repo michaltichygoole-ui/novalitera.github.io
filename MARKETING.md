@@ -135,7 +135,7 @@ bash scripts/setup-marketing.sh --verify instagram
 ```
 
 `--meta` nastaví veřejné identifikátory a skrytě si vyžádá Page Access Token
-jen tehdy, když secret chybí. `--threads`, `--tumblr`, `--telegram` nastavují
+jen tehdy, když secret chybí. Pro výměnu již uloženého tokenu použij `--meta --rotate-token`. `--threads`, `--tumblr`, `--telegram` nastavují
 volitelné adaptéry. `--all` nabídne všechny podporované doplňky. `--pinterest`
 vysvětlí ruční export. `--verify` bez platformy ověří frontu a zapnuté kanály.
 `--enable facebook` a analogické příkazy nejdřív ověří účet a soukromou frontu,
