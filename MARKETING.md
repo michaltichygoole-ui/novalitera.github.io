@@ -2,6 +2,24 @@
 
 Engine čte ověřený katalog knih a sérií, zachovává odkaz na originální vydání a podporuje češtinu, angličtinu, španělštinu, francouzštinu a ruštinu. Pole edice přebírá z katalogu, když je vyplněné. Interní data jsou v ignorované složce `.marketing/` nebo v samostatném soukromém repozitáři. GitHub Pages používají stávající veřejné sestavení.
 
+## Instalace na Ubuntu
+
+Po sloučení změn a aktualizaci místní větve `main` spusť ve složce tohoto projektu:
+
+```bash
+bash scripts/setup-marketing.sh
+```
+
+Instalátor zkontroluje Git, GitHub CLI, Node.js 22+ a npm. Chybějící balíčky nabídne nainstalovat z Ubuntu nebo přes Node.js 24 ze Snap Store. Použije platné přihlášení GitHub CLI nebo otevře standardní přihlášení v prohlížeči. Přihlášený účet potřebuje přístup ke čtení soukromého repozitáře a správu Actions Variables a Environment Secrets v tomto repozitáři. Instalátor nežádá další organizační oprávnění.
+
+Nastaví požadované proměnné a potvrdí `MARKETING_ENABLED=false`. Případnou vlastní adresu webu zachová. Zkontroluje, že repozitář se stavem je soukromý, že má `marketing-state.json` na větvi `main` a že je soubor platný pro Engine. Soubor ze vzdáleného repozitáře pouze čte. Soukromá místní kopie pro editaci vznikne jen tehdy, když cesta dosud neexistuje. Místní úpravy se samy nesynchronizují se vzdáleným repozitářem.
+
+Instalátor otevře stránky pro vytvoření výhradně chybějících přístupových údajů. V terminálu je zadáš skrytě a GitHub CLI je převezme přes standardní vstup přímo do Environment Secrets. Pokud jsou údaje uložené, ale ověření selže, nahraď příslušný údaj bezpečně přes `gh secret set NÁZEV --env marketing-live --repo michaltichygoole-ui/novalitera.github.io` a spusť instalaci znovu. Dříve sdílené nebo zneplatněné hodnoty nepoužívej.
+
+Po nastavení spustí dvě samostatné kontroly identity a jeden vzdálený dry-run. Výstup ukáže odkazy na konkrétní běhy, jejich výsledek a nabídne spuštění místní administrace. Kontrola příznaku vypnutí, ověření účtů a dry-run neposílají veřejné příspěvky. Kontrola soukromého JSON souboru používá přihlášení GitHub CLI. Samotné právo vzdáleného přístupového údaje zapisovat do soukromého repozitáře se bez zápisu nezkouší.
+
+Pokud instalátor odmítne stav, prohlédni obsah souboru v soukromém repozitáři. Musí to být JSON objekt s `version: 1`, `queue` a `imports`. Pro první instalaci použij ověřený soubor `marketing-state.json` se 100 koncepty. Pokud už soubor obsahuje publikační evidenci, zachovej ji při slučování.
+
 ## Lokální administrace
 
 V kořeni projektu spusťte `npm ci` a `npm run marketing`. Použijte Node.js 22 nebo 24. Otevřete `http://127.0.0.1:4177/` na počítači, kde proces běží. Port mění `MARKETING_PORT`. Stav je v `.marketing/state.json` a vlastní cestu určuje `MARKETING_STATE`.
