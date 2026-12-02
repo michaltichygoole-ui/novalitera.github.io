@@ -1,36 +1,37 @@
-# NOVALITERA
+# NOVALITERA 2.0
 
 **Ideas without borders.** Vícejazyčný statický web nezávislého mezinárodního digitálního nakladatelství.
 
 ## Místní vývoj
 
-Potřebujete Node.js 22 nebo 24. Pro místní HTTP server je potřeba Python 3. Projekt nemá balíčky k instalaci.
+Potřebujete Node.js 22 nebo 24. Pro místní HTTP server je potřeba Python 3.
 
 ```sh
+npm ci
 npm test
 npm run build
 npm run serve
 ```
 
-Server zpřístupní adresář `dist/` na portu 3000. Angličtina je v kořeni, čeština na `/cs/`, španělština na `/es/`, francouzština na `/fr/` a ruština na `/ru/`. Pro ověření filtrů kombinujte angličtinu, žánr Nature a autora uvedeného na anglické kartě. Výsledkem je *Life as a Millennial 4: The Battery-Powered Generation*. Tlačítko pro zrušení filtrů obnoví celý katalog.
+Server zpřístupní adresář `dist/` na portu 3000. Angličtina je v kořeni, čeština na `/cs/`, španělština na `/es/`, francouzština na `/fr/` a ruština na `/ru/`. Každá verze má samostatný katalog, detaily knih, Journal a vlastní RSS. Katalog vybere jazyk stránky. V nabídce **Jazyk** lze vybrat **Vše** a současně filtrovat podle žánru a autora. Další výsledky se zobrazují po 24.
 
 ## Nasazení
 
-Před sloučením PR zvolte v repozitáři **Settings → Pages → Build and deployment → Source → GitHub Actions**. Workflow [Pages](.github/workflows/pages.yml) ověří každý PR proti `main`. Po sloučení sestaví web se skutečnou základní adresou Pages a nasadí jej. Stejný workflow lze na větvi `main` spustit ručně v záložce Actions.
+Workflow [GitHub Pages](.github/workflows/pages.yml) testuje pull requesty a nasazuje větev `main` po sloučení. Repozitář musí mít v **Settings → Pages → Build and deployment → Source** vybraný zdroj **GitHub Actions**. Workflow použije skutečnou základní adresu z nastavení Pages. Pro místní sestavení s vlastní adresou lze použít `SITE_URL=https://example.org/ npm run build`.
 
-Místní sestavení používá výchozí adresu projektového webu. Pro vlastní doménu lze předat například `SITE_URL=https://example.org/ npm run build`. Tato hodnota řídí kanonické adresy, Open Graph, jazykové alternativy a sitemapu. Výstup obsahuje také `robots.txt`. U projektové adresy vyhodnocují vyhledávače pokyny robots z kořene hostitele. Sitemapu lze odeslat přímo do vyhledávače.
+Kanonické adresy, alternativy `hreflang`, Open Graph, sitemap a RSS používají zadanou základní adresu. Odkazy v HTML fungují v kořeni vlastní domény i pod podsložkou projektového webu. Výstup obsahuje také `robots.txt`. U projektové adresy vyhledávače vyžadují soubor robots v kořeni hostitele. Sitemapu lze odeslat přímo do vyhledávače.
 
 ## Katalog a zdroje
 
-[Zdrojový katalog](src/catalog.json) obsahuje pět sérií a 30 knih. Dne 2. prosince 2026 byly členství titulů v sériích, názvy, autoři, jazyky a žánry ověřeny na veřejných stránkách Google Play Books uložených v položkách `url`. Obálky vycházejí z obrázků uvedených v metadatech těchto stránek a web je poskytuje lokálně. Názvy a jména zachovávají zápis ve zdroji, včetně ruského zápisu jména autora. Filtr žánrů používá přeložené hlavní kategorie z původních údajů `genrePaths`.
+[Zdrojový katalog](src/catalog.json) obsahuje pět sérií a 30 knih. Názvy, autoři, jazyky a žánry zachovávají zápis ve zdroji. Filtr žánrů používá přeložené hlavní kategorie z původních údajů `genrePaths`. Všech pět jazykových verzí detailu používá původní anotaci ve správně označeném jazyce knihy.
 
-Při aktualizaci ověřte členství každé knihy na stránce série a údaje na stránce samotné knihy. Uložte datum kontroly do `checkedOn`. Pokud zdroj autora, jazyk nebo žánr neuvádí, ponechte příslušné pole prázdné vynecháním klíče. Při doplnění nového žánru přidejte překlady do [genres.mjs](src/genres.mjs). Pro ověřenou obálku nastavte `coverSource` a uložte soubor `assets/covers/<id>.webp`.
+[Anotace, data vydání a dostupnost zdarma](src/book-details.json) byly doplněny z jednotlivých stránek Google Play Books, ověřených 2. prosince 2026 v obchodě pro USA. Bezplatný štítek mají jen plné knihy s bezplatnou nabídkou. Bezplatná ukázka nestačí. Při změně nabídky aktualizujte datum kontroly nebo odeberte položku `free`. Obálky jsou originály z webu distributora a podávají se jako lokální WebP ve dvou velikostech.
 
-Society, Kids, Nature, Fiction a Knowledge jsou edice nakladatelství. Google Play u těchto titulů edici NOVALITERA neuvádí. Pole `edition` je připravené pro doložené redakční přiřazení.
+Při přidání knihy použijte stabilní ID a existující vztah k sérii, přiřaďte ověřená metadata a případně přidejte obálku do `assets/covers/` a větší variantu do `assets/covers-large/`. Nový žánr doplňte do [překladů žánrů](src/genres.mjs). Pole `edition` je vyhrazeno pro redakčně doložené přiřazení knihy k edici. Výběr na titulní stránce aktuálně doporučuje svazky 1, 3 a 5 daného jazyka. Nejnovější tituly se řadí podle data vydání a při shodě podle pořadí v sérii.
 
-## Architektura a marketingová integrace
+## Journal a marketingová integrace
 
-- [Generátor](src/build.mjs) sestaví samostatnou HTML stránku pro každý jazyk, metadata Schema.org a soubory pro vyhledávače.
-- [Lokalizace](src/locales.mjs) obsahuje texty rozhraní a popisy edic. [Filtry](src/filters.mjs) pracují lokálně nad statickým katalogem.
-- [Marketingový modul](src/marketing.mjs) generuje verzovaný veřejný feed `catalog.json`. Budoucí agent ho může načíst jako vstup, připravit návrhy kampaní a podat je k redakčnímu schválení. Přihlašovací údaje a publikační oprávnění patří do prostředí samostatného agenta.
-- Web nevyžaduje API, účty ani analytiku. Statický výstup obsahuje pouze veřejné bibliografické údaje a odkazy. Fonty Cormorant Garamond a Manrope jsou poskytovány lokálně s licencemi SIL OFL v [assets/fonts](assets/fonts).
+- [Redakční návod](content/journal/README.md) popisuje přidání článku Markdown, jazykových verzí a vazeb na knihy. Koncepty zůstávají mimo výstup a články bez překladu neodkazují vyhledávače na neexistující jazykovou verzi.
+- `/journal/rss.xml` a odpovídající cesty v ostatních jazycích poskytují RSS 2.0. Veřejný Journal čeká na první skutečné články.
+- Verzované soubory `catalog.json` a `journal.json` obsahují veřejná metadata pro budoucí marketingovou automatizaci. Knihy mají adresy všech lokalizovaných detailů a články seznam souvisejících ID knih. Budoucí agent může načítat feedy a připravovat návrhy kampaní k redakčnímu schválení. Přihlašovací údaje a publikační oprávnění patří do prostředí samostatného agenta.
+- Statické HTML se vytváří při sestavení. Detaily se generují dávkově, katalog používá verzované zdrojové soubory, lokální filtry a postupně načítané obálky. Jediná přímá závislost je bezplatný Markdown parser používaný při sestavení. Web nepotřebuje API, analytiku ani externí fonty. Licence fontů jsou v [assets/fonts](assets/fonts).
