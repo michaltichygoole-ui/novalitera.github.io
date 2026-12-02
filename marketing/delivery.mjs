@@ -6,13 +6,18 @@ const day = 24 * 60 * 60 * 1000;
 const pragueDay = date => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(date);
 const social = post => ['bluesky', 'mastodon'].includes(post.platform);
 
-export function duePosts(state, catalog, now = new Date(), { platform, id } = {}) {
+function eligible(post, requireApproval) {
+  return post.status === 'approved' ? hasApproval(post) :
+    !requireApproval && post.status === 'draft' && !post.attemptedAt && !post.receipt;
+}
+
+export function duePosts(state, catalog, now = new Date(), { platform, id, requireApproval = true } = {}) {
   const today = pragueDay(now);
   const last = channel => Object.values(state.queue).filter(post => post.platform === channel && post.receipt?.publishedAt)
     .sort((a, b) => b.receipt.publishedAt.localeCompare(a.receipt.publishedAt))[0];
   const history = Object.fromEntries(['bluesky', 'mastodon'].map(channel => [channel, last(channel)]));
   return Object.values(state.queue).filter(post => catalog.has(post.bookId) && social(post) &&
-    (!platform || post.platform === platform) && (!id || post.id === id) && post.status === 'approved' && hasApproval(post) && post.scheduledFor <= today)
+    (!platform || post.platform === platform) && (!id || post.id === id) && eligible(post, requireApproval) && post.scheduledFor <= today)
     .sort((a, b) => Number(a.lang === history[a.platform]?.lang) - Number(b.lang === history[b.platform]?.lang) ||
       Number(a.template === history[a.platform]?.template && Boolean(history[a.platform])) -
       Number(b.template === history[b.platform]?.template && Boolean(history[b.platform])) || Number(Boolean(catalog.get(b.bookId).details?.free)) -
@@ -20,9 +25,9 @@ export function duePosts(state, catalog, now = new Date(), { platform, id } = {}
       a.scheduledFor.localeCompare(b.scheduledFor) || a.id.localeCompare(b.id));
 }
 
-export async function publishNext({ store, catalog, live = false, now = new Date(), adapter = socialAdapter, platform, id }) {
+export async function publishNext({ store, catalog, live = false, now = new Date(), adapter = socialAdapter, platform, id, requireApproval = true }) {
   const state = await store.read();
-  const due = duePosts(state, catalog, now, { platform, id });
+  const due = duePosts(state, catalog, now, { platform, id, requireApproval });
   if (!live) return { mode: 'dry-run', due: due.length };
   if (!due.length) return { mode: 'live', outcome: 'nothing-due' };
   const busy = (current, post) => Object.values(current.queue).some(other =>
@@ -34,11 +39,13 @@ export async function publishNext({ store, catalog, live = false, now = new Date
   if (!entry) return { mode: 'live', outcome: 'held' };
   const book = catalog.get(entry.bookId);
   const normalized = normalizePost(entry, catalog);
-  if (approvedDigest(normalized) !== entry.approvedDigest) throw new Error('Post changed after approval.');
+  const digest = approvedDigest(normalized);
+  if (normalized.id !== entry.id || digest !== approvedDigest(entry)) throw new Error('Invalid publication content.');
   const publish = adapter(entry, book);
   const reservation = await store.transaction(current => {
     const post = findPost(current, entry.id);
-    if (busy(current, post) || post.status !== 'approved' || post.approvedDigest !== entry.approvedDigest || !hasApproval(post)) return false;
+    if (busy(current, post) || !eligible(post, requireApproval) || approvedDigest(post) !== digest) return false;
+    if (post.status === 'draft') post.deliveryDigest = digest;
     post.status = 'publishing';
     post.attemptedAt = now.toISOString();
     if (post.platform === 'bluesky') post.recordKey = recordKey(post.id, post.attemptedAt);

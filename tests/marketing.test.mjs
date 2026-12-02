@@ -243,3 +243,26 @@ test('Bluesky recovers an existing stable record without another write, and enco
   assert.match((await adapter({ attemptedAt: now.toISOString(), recordKey: rkey })).url, new RegExp(rkey + '$'));
   assert.equal(calls, 2);
 });
+
+test('draft delivery requires explicit opt-in and records a recoverable attempt without fabricating approval', async () => {
+  const post = normalize();
+  const manual = normalize({ platform: 'journal' });
+  const future = normalize({ scheduledFor: '2026-12-03', text: 'Future draft' });
+  const state = emptyState();
+  enqueue(state, [post, manual, future]);
+  const store = { read: async () => copy(state), transaction: async update => update(state) };
+  const options = { store, catalog, now };
+  assert.deepEqual(await publishNext(options), { mode: 'dry-run', due: 0 });
+  assert.deepEqual(await publishNext({ ...options, requireApproval: false }), { mode: 'dry-run', due: 1 });
+  assert.equal(state.queue[post.id].status, 'draft');
+  assert.equal((await publishNext({ ...options, requireApproval: false, live: true, adapter: () => async () => {
+    assert.equal(state.queue[post.id].status, 'publishing');
+    assert.ok(state.queue[post.id].deliveryDigest);
+    throw new Error('Uncertain mock response');
+  } })).outcome, 'needs-review');
+  assert.equal(state.queue[post.id].approvedAt, undefined);
+  assert.equal((await publishNext({ ...options, requireApproval: false })).due, 0);
+  recordManual(state, post.id, 'https://example.test/receipt', now);
+  assert.equal(state.queue[post.id].status, 'published');
+  assert.equal(state.queue[manual.id].status, 'draft');
+});
