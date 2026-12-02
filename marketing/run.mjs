@@ -33,7 +33,9 @@ try {
     if (mode === '--publish') {
       if (!canPublish(env) || (platform && !channels.includes(platform))) throw new Error('Publishing is disabled.');
       const store = await privateGitHubStore({ repo: env.MARKETING_STATE_REPO, token: env.MARKETING_STATE_TOKEN });
-      const result = await publishNext({ catalog, store, live: true, platform, id, requireApproval, channels });
+      const homepageNow = env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.MARKETING_PUBLISH_HOMEPAGE_NOW === 'true';
+      if (homepageNow && (!platform || !id)) throw new Error('Immediate homepage publishing requires a channel and post ID.');
+      const result = await publishNext({ catalog, store, live: true, platform, id, requireApproval, channels, homepageNow });
       console.log(JSON.stringify(result));
       if (result.outcome === 'needs-review') process.exitCode = 1;
     } else if (['--catalog-only', '--dry-run'].includes(mode)) {

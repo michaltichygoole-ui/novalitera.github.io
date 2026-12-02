@@ -14,6 +14,10 @@ on:
         type: choice
         options: [all, bluesky, mastodon, facebook, instagram, threads, tumblr, telegram]
         default: all
+      publish_homepage_now:
+        description: Allow one additional approved homepage post for the specified channel
+        type: boolean
+        default: false
       setup_id:
         description: Optional installer correlation ID
         type: string
@@ -62,6 +66,7 @@ jobs:
           node-version: '24'
       - run: npm ci
       - env:
+          MARKETING_PUBLISH_HOMEPAGE_NOW: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_homepage_now }}
           MODE: ${{ inputs.mode || 'publish' }}
           MARKETING_ENABLED: ${{ vars.MARKETING_ENABLED }}
           MARKETING_PLATFORM: ${{ inputs.platform != 'all' && inputs.platform || '' }}
