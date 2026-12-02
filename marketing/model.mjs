@@ -81,10 +81,15 @@ const labels = {
   ru: ['Рекламный слоган', 'Отрывок', 'Аннотация', 'О книге', 'Бесплатно в США на момент проверки'],
 };
 
+export function publisherArtwork(format) {
+  const name = format === 'landscape' ? 'landscape' : format === 'square' ? 'square' : 'feed';
+  return `assets/marketing/publisher-${name}.jpg`;
+}
+
 export function material(post, book) {
   const copy = labels[post.lang];
   const label = copy[kinds.indexOf(post.kind)];
-  const url = trackingLink(post.destination === 'homepage' ? book.site : book.pages[post.lang], post.platform, post.campaign, post.id);
+  const url = post.destination === 'homepage' ? book.site : trackingLink(book.pages[post.lang], post.platform, post.campaign, post.id);
   const text = [
     ['intro', 'slogan'].includes(post.kind) ? post.text : `${label}: ${post.text}`,
     post.kind === 'excerpt' ? post.source : '',

@@ -1,6 +1,6 @@
 import { bearer, PlatformError } from './connection.mjs';
 import { imageAlt, socialImage } from './graphics.mjs';
-import { material } from './model.mjs';
+import { publisherArtwork, material } from './model.mjs';
 import { instagramCoverPath } from '../src/social-media.mjs';
 
 export const metaPlatforms = ['facebook', 'instagram'];
@@ -108,7 +108,7 @@ export function metaAdapter(post, book, env = process.env, {
     if (!Number.isInteger(quota?.quota_usage) || !Number.isInteger(quota.config?.quota_total) ||
         quota.quota_usage >= quota.config.quota_total) throw new Error('Instagram publishing quota unavailable or exhausted.');
     // Use a public JPEG derived from the verified cover. Never upload queued drafts to Pages.
-    const cover = new URL(post.destination === 'homepage' ? 'assets/social.jpg' : instagramCoverPath(book.id), book.site);
+    const cover = new URL(post.destination === 'homepage' ? publisherArtwork('feed') : instagramCoverPath(book.id), book.site);
     const response = await fetcher(cover.href, { method: 'HEAD', signal: AbortSignal.timeout(15000), redirect: 'error' });
     if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('image/jpeg')) {
       throw new Error('The public Instagram JPEG is unavailable.');

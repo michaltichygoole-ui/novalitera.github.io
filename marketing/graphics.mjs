@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 import { coverPath } from '../src/books.mjs';
 import { escape } from '../src/markup.mjs';
-import { formats, material, root } from './model.mjs';
+import { formats, material, publisherArtwork, root } from './model.mjs';
 
 const ink = '#172C2E';
 const gold = '#DAC49A';
@@ -20,7 +20,7 @@ export async function graphic(post, book, format = post.format) {
   if (!Object.hasOwn(formats, format)) throw new Error('Unsupported graphic format.');
   if (post.destination === 'homepage') {
     const [width, height] = formats[format];
-    return sharp(fileURLToPath(new URL('assets/social.jpg', root)))
+    return sharp(fileURLToPath(new URL(publisherArtwork(format), root)))
       .resize(width, height, { fit: 'contain', background: ink }).png().toBuffer();
   }
   if (!book.coverSource) throw new Error('This book has no verified cover.');
@@ -86,12 +86,17 @@ export async function graphic(post, book, format = post.format) {
 }
 
 export async function socialImage(post, book) {
+  if (post.destination === 'homepage') {
+    const format = post.platform === 'instagram' ? 'feed' : post.platform === 'facebook' ? 'landscape' : 'square';
+    return sharp(fileURLToPath(new URL(publisherArtwork(format), root)))
+      .jpeg({ quality: 87, mozjpeg: true }).toBuffer();
+  }
   const png = await graphic(post, book);
   return sharp(png).resize({ width: 950, height: 1300, fit: 'inside' }).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
 }
 
 export function imageAlt(post, book) {
-  if (post.destination === 'homepage') return post.alt || 'An open book with golden pages against a dark background.';
+  if (post.destination === 'homepage') return post.alt || 'NOVALITERA. Ideas without borders. Independent digital publishing. An open book with golden pages.';
   const { label } = material(post, book);
   const isSlogan = post.kind === 'slogan';
   const prefix = `NOVALITERA · ${label} · `;

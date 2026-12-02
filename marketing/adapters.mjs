@@ -86,7 +86,8 @@ export function socialAdapter(post, book, env = process.env, { fetcher = fetch, 
           if (file.length > 1_000_000) throw new Error('Bluesky artwork exceeds the image byte limit.');
           const data = await request(fetcher, xrpc + 'com.atproto.repo.uploadBlob', 'Bluesky artwork',
             { method: 'POST', headers: { ...auth, 'Content-Type': 'image/jpeg' }, body: file });
-          record.embed = { $type: 'app.bsky.embed.images', images: [{ image: data.blob, alt: imageAlt(post, book) }] };
+          record.embed = { $type: 'app.bsky.embed.images', images: [{ image: data.blob, alt: imageAlt(post, book),
+            ...(post.destination === 'homepage' && { aspectRatio: { width: 1080, height: 1080 } }) }] };
         }
         posted = await request(fetcher, xrpc + 'com.atproto.repo.createRecord', 'Bluesky publication',
           jsonPost({ repo: did, collection, rkey, record }, auth));
