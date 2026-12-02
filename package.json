@@ -2,10 +2,15 @@
   "name": "novalitera-website",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "build": "node src/build.mjs",
+    "build": "node src/cli.mjs",
     "test": "node --test",
     "serve": "python3 -m http.server 3000 --bind 127.0.0.1 --directory dist"
+  },
+  "dependencies": {
+    "markdown-it": "14.3.3"
   }
 }
