@@ -47,25 +47,42 @@ export function localStore(path = '.marketing/state.json') {
   };
 }
 
+export class PrivateStateError extends Error {
+  constructor(stage, status) {
+    super(stage === 'privacy' ? 'State repository must be private.' : 'Private state request failed.');
+    this.stage = stage;
+    this.status = status;
+  }
+}
+
 export async function privateGitHubStore({ repo, token, branch = 'main', fetcher = fetch }) {
-  if (!/^[A-Za-z0-9][\w-]*\/[A-Za-z0-9][\w.-]*$/.test(repo ?? '') || !token) throw new Error('Configure a private state repository and secret.');
+  if (!/^[A-Za-z0-9][\w-]*\/[A-Za-z0-9][\w.-]*$/.test(repo ?? '') || !token) throw new PrivateStateError('configuration');
   const url = `https://api.github.com/repos/${repo}`;
   const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' };
-  const request = async (target, options = {}) => {
-    const response = await fetcher(target, { headers, signal: AbortSignal.timeout(15000), redirect: 'error', ...options });
-    if (!response.ok) throw new Error(`Private state repository request failed (HTTP ${response.status}).`);
-    return response.json();
+  const request = async (stage, target, options = {}) => {
+    try {
+      const response = await fetcher(target, { headers, signal: AbortSignal.timeout(15000), redirect: 'error', ...options });
+      if (!response.ok) throw new PrivateStateError(stage, response.status);
+      return await response.json();
+    } catch (error) {
+      if (error instanceof PrivateStateError) throw error;
+      throw new PrivateStateError(stage);
+    }
   };
   const assertPrivate = async () => {
-    const info = await request(url);
-    if (info.private !== true || info.visibility !== 'private') throw new Error('State repository must be private.');
+    const info = await request('repository', url);
+    if (info.private !== true || info.visibility !== 'private') throw new PrivateStateError('privacy');
   };
   const read = async () => {
     await assertPrivate();
-    const item = await request(`${url}/contents/marketing-state.json?ref=${encodeURIComponent(branch)}`);
-    if (item.type !== 'file' || item.encoding !== 'base64') throw new Error('Invalid private state file.');
-    return { sha: item.sha, state: stateFrom(Buffer.from(item.content, 'base64').toString('utf8')) };
+    const item = await request('queue-read', `${url}/contents/marketing-state.json?ref=${encodeURIComponent(branch)}`);
+    try {
+      if (item.type !== 'file' || item.encoding !== 'base64') throw new Error();
+      return { sha: item.sha, state: stateFrom(Buffer.from(item.content, 'base64').toString('utf8')) };
+    } catch {
+      throw new PrivateStateError('queue-format');
+    }
   };
   return {
     read: async () => (await read()).state,
@@ -73,7 +90,7 @@ export async function privateGitHubStore({ repo, token, branch = 'main', fetcher
       const { state, sha } = await read();
       const result = update(state);
       await assertPrivate();
-      await request(`${url}/contents/marketing-state.json`, { method: 'PUT', body: JSON.stringify({
+      await request('queue-write', `${url}/contents/marketing-state.json`, { method: 'PUT', body: JSON.stringify({
         branch, sha, message: 'Update marketing queue state',
         content: Buffer.from(JSON.stringify(state) + '\n').toString('base64'),
       }) });

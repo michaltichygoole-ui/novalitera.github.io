@@ -1,5 +1,5 @@
 import { marketingCatalog } from './model.mjs';
-import { localStore, privateGitHubStore } from './state.mjs';
+import { localStore, privateGitHubStore, PrivateStateError } from './state.mjs';
 import { duePosts, publishNext } from './delivery.mjs';
 import { canPublish, trustedRun } from './guard.mjs';
 import { connect } from './connection.mjs';
@@ -13,7 +13,12 @@ try {
   const requireApproval = env.MARKETING_REQUIRE_APPROVAL !== 'false';
   if (platform && !['bluesky', 'mastodon'].includes(platform)) throw new Error('Invalid platform.');
   if (id && !/^[a-f0-9]{32}$/.test(id)) throw new Error('Invalid post ID.');
-  if (mode === '--verify-connection') {
+  if (mode === '--verify-state') {
+    if (!trustedRun(env) || env.GITHUB_EVENT_NAME !== 'workflow_dispatch') throw new Error('Untrusted workflow.');
+    const store = await privateGitHubStore({ repo: env.MARKETING_STATE_REPO, token: env.MARKETING_STATE_TOKEN });
+    const state = await store.read();
+    console.log(JSON.stringify({ mode: 'verify-state', count: Object.keys(state.queue).length }));
+  } else if (mode === '--verify-connection') {
     if (env.GITHUB_ACTIONS === 'true' && (!trustedRun(env) || env.GITHUB_EVENT_NAME !== 'workflow_dispatch')) throw new Error('Untrusted workflow.');
     for (const channel of platform ? [platform] : ['bluesky', 'mastodon']) {
       await connect(channel, env);
@@ -38,6 +43,7 @@ try {
     } else throw new Error('Unknown command.');
   }
 } catch (error) {
-  console.error(`Marketing run failed. ${Number.isInteger(error.status) ? `HTTP ${error.status}. ` : ''}Check settings and the private queue.`);
+  const phase = error instanceof PrivateStateError ? `Private state: ${error.stage}. ` : '';
+  console.error(`Marketing run failed. ${phase}${Number.isInteger(error.status) ? `HTTP ${error.status}. ` : ''}Check settings and the private queue.`);
   process.exitCode = 1;
 }
