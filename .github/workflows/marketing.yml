@@ -1,0 +1,59 @@
+name: NOVALITERA Marketing Engine
+
+on:
+  schedule:
+    - cron: '17 10 * * 2'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Deliver one approved and due post from the private queue'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novalitera-marketing
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    if: github.event_name == 'schedule' || !inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run marketing:plan -- --catalog-only
+        env:
+          SITE_URL: ${{ vars.MARKETING_SITE_URL }}
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: marketing-live
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run marketing:plan -- --publish
+        env:
+          NOVALITERA_LIVE: 'true'
+          SITE_URL: ${{ vars.MARKETING_SITE_URL }}
+          MARKETING_STATE_REPO: ${{ vars.MARKETING_STATE_REPO }}
+          MARKETING_STATE_TOKEN: ${{ secrets.MARKETING_STATE_TOKEN }}
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          MASTODON_INSTANCE: ${{ vars.MASTODON_INSTANCE }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}

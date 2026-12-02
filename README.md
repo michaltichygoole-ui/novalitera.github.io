@@ -35,3 +35,7 @@ Při přidání knihy použijte stabilní ID a existující vztah k sérii, při
 - `/journal/rss.xml` a odpovídající cesty v ostatních jazycích poskytují RSS 2.0. Veřejný Journal čeká na první skutečné články.
 - Verzované soubory `catalog.json` a `journal.json` obsahují veřejná metadata pro budoucí marketingovou automatizaci. Knihy mají adresy všech lokalizovaných detailů a články seznam souvisejících ID knih. Budoucí agent může načítat feedy a připravovat návrhy kampaní k redakčnímu schválení. Přihlašovací údaje a publikační oprávnění patří do prostředí samostatného agenta.
 - Statické HTML se vytváří při sestavení. Detaily se generují dávkově, katalog používá verzované zdrojové soubory, lokální filtry a postupně načítané obálky. Jediná přímá závislost je bezplatný Markdown parser používaný při sestavení. Web nepotřebuje API, analytiku ani externí fonty. Licence fontů jsou v [assets/fonts](assets/fonts).
+
+## Marketing Engine
+
+[Interní marketingový modul](marketing/README.md) připravuje a schvaluje materiály, exportuje grafiku a vede publikační evidenci mimo veřejný web.
