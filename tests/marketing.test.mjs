@@ -268,3 +268,18 @@ test('draft delivery requires explicit opt-in and records a recoverable attempt 
   assert.equal(state.queue[post.id].status, 'published');
   assert.equal(state.queue[manual.id].status, 'draft');
 });
+
+test('successful publication yesterday does not block the next Prague calendar day', async () => {
+  const prior = normalize({ text: 'Previous test post.' });
+  const next = normalize({ text: 'Next test post.' });
+  const state = emptyState();
+  enqueue(state, [prior, next]);
+  state.queue[prior.id].status = 'published';
+  state.queue[prior.id].attemptedAt = '2026-12-01T22:30:00Z';
+  state.queue[prior.id].receipt = { url: 'https://example.test/receipt', publishedAt: '2026-12-01T22:30:00Z' };
+  const store = { read: async () => copy(state), transaction: async update => update(state) };
+  const result = await publishNext({ catalog, store, now: new Date('2026-12-02T10:17:00Z'), live: true,
+    requireApproval: false, adapter: () => async () => ({ url: 'https://example.test/next' }) });
+  assert.equal(result.outcome, 'published');
+  assert.equal(state.queue[next.id].status, 'published');
+});
