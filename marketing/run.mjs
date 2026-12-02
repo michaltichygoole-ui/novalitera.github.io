@@ -44,6 +44,10 @@ try {
   }
 } catch (error) {
   const phase = error instanceof PrivateStateError ? `Private state: ${error.stage}. ` : '';
-  console.error(`Marketing run failed. ${phase}${Number.isInteger(error.status) ? `HTTP ${error.status}. ` : ''}Check settings and the private queue.`);
+  const message = `Marketing run failed. ${phase}${Number.isInteger(error.status) ? `HTTP ${error.status}. ` : ''}Check settings and the private queue.`;
+  if (process.env.GITHUB_ACTIONS === 'true' && error instanceof PrivateStateError) {
+    console.error(`::error title=Marketing private queue::${message}`);
+  }
+  console.error(message);
   process.exitCode = 1;
 }
