@@ -1,4 +1,5 @@
 name: NOVALITERA Marketing Engine
+run-name: Marketing ${{ inputs.setup_id || inputs.mode || github.event_name }}
 
 on:
   schedule:
@@ -13,6 +14,9 @@ on:
         type: choice
         options: [all, bluesky, mastodon]
         default: all
+      setup_id:
+        description: Optional installer correlation ID
+        type: string
       post_id:
         description: Optional approved post ID
         type: string
@@ -38,6 +42,10 @@ jobs:
           node-version: '24'
       - run: npm ci
       - run: npm run marketing:plan -- --dry-run
+        env:
+          SITE_URL: ${{ vars.MARKETING_SITE_URL }}
+          MARKETING_PLATFORM: ${{ inputs.platform != 'all' && inputs.platform || '' }}
+          MARKETING_POST_ID: ${{ inputs.post_id }}
 
   connected:
     if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-connection') || (vars.MARKETING_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.mode == 'publish')))
