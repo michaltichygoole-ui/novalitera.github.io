@@ -82,7 +82,7 @@ export function material(post, book) {
   const label = copy[kinds.indexOf(post.kind)];
   const url = trackingLink(book.pages[post.lang], post.platform, post.campaign, post.id);
   const text = [
-    post.kind === 'intro' ? post.text : `${label}: ${post.text}`,
+    ['intro', 'slogan'].includes(post.kind) ? post.text : `${label}: ${post.text}`,
     post.kind === 'excerpt' ? post.source : '',
     post.hashtags?.join(' '),
     url,

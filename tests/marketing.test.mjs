@@ -29,7 +29,9 @@ test('catalog prioritizes verified free publications and resolves five locales a
   assert.equal(catalog.size, 30);
   assert.ok([...catalog.values()].slice(0, 5).every(book => book.details.free));
   const result = material(normalize({ lang: 'cs' }), free);
-  assert.match(result.text, /^Propagační slogan:/);
+  assert.ok(result.text.startsWith(normalize({ lang: 'cs' }).text));
+  assert.doesNotMatch(result.text, /Propagační slogan:/);
+  assert.match(material(normalize({ lang: 'cs', kind: 'excerpt', source: 'str. 10' }), free).text, /^Ukázka:.*\n\nstr\. 10/s);
   assert.match(result.url, /^https:\/\/example\.test\/project\/cs\/books\//);
   assert.match(result.url, /utm_source=bluesky.*utm_medium=organic_social.*utm_campaign=novalitera-books/);
   assert.equal(result.seriesUrl, free.series.url);
