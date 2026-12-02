@@ -1,44 +1,54 @@
 import { normalizePost } from './model.mjs';
 import { approvedDigest, findPost, hasApproval } from './state.mjs';
-import { socialAdapter } from './adapters.mjs';
+import { recordKey, socialAdapter } from './adapters.mjs';
 
 const day = 24 * 60 * 60 * 1000;
+const pragueDay = date => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(date);
 const social = post => ['bluesky', 'mastodon'].includes(post.platform);
 
-export function duePosts(state, catalog, now = new Date()) {
-  const today = now.toISOString().slice(0, 10);
+export function duePosts(state, catalog, now = new Date(), { platform, id } = {}) {
+  const today = pragueDay(now);
+  const last = channel => Object.values(state.queue).filter(post => post.platform === channel && post.receipt?.publishedAt)
+    .sort((a, b) => b.receipt.publishedAt.localeCompare(a.receipt.publishedAt))[0];
+  const history = Object.fromEntries(['bluesky', 'mastodon'].map(channel => [channel, last(channel)]));
   return Object.values(state.queue).filter(post => catalog.has(post.bookId) && social(post) &&
-    post.status === 'approved' && hasApproval(post) && post.scheduledFor <= today)
-    .sort((a, b) => Number(Boolean(catalog.get(b.bookId).details?.free)) -
+    (!platform || post.platform === platform) && (!id || post.id === id) && post.status === 'approved' && hasApproval(post) && post.scheduledFor <= today)
+    .sort((a, b) => Number(a.lang === history[a.platform]?.lang) - Number(b.lang === history[b.platform]?.lang) ||
+      Number(a.template === history[a.platform]?.template && Boolean(history[a.platform])) -
+      Number(b.template === history[b.platform]?.template && Boolean(history[b.platform])) || Number(Boolean(catalog.get(b.bookId).details?.free)) -
       Number(Boolean(catalog.get(a.bookId).details?.free)) ||
       a.scheduledFor.localeCompare(b.scheduledFor) || a.id.localeCompare(b.id));
 }
 
-export async function publishNext({ store, catalog, live = false, now = new Date(), adapter = socialAdapter }) {
+export async function publishNext({ store, catalog, live = false, now = new Date(), adapter = socialAdapter, platform, id }) {
   const state = await store.read();
-  const due = duePosts(state, catalog, now);
+  const due = duePosts(state, catalog, now, { platform, id });
   if (!live) return { mode: 'dry-run', due: due.length };
   if (!due.length) return { mode: 'live', outcome: 'nothing-due' };
-  const entry = due[0];
+  const busy = (current, post) => Object.values(current.queue).some(other =>
+    other.platform === post.platform && (other.status === 'publishing' ||
+    (other.attemptedAt && now - Date.parse(other.attemptedAt) < day) ||
+    (other.receipt && pragueDay(new Date(other.receipt.publishedAt)) === pragueDay(now)) ||
+    (other.retryAt && now < Date.parse(other.retryAt))));
+  const entry = due.find(post => !busy(state, post));
+  if (!entry) return { mode: 'live', outcome: 'held' };
   const book = catalog.get(entry.bookId);
   const normalized = normalizePost(entry, catalog);
   if (approvedDigest(normalized) !== entry.approvedDigest) throw new Error('Post changed after approval.');
   const publish = adapter(entry, book);
-  const reserved = await store.transaction(current => {
+  const reservation = await store.transaction(current => {
     const post = findPost(current, entry.id);
-    const busy = Object.values(current.queue).some(other =>
-      other.status === 'publishing' || (other.attemptedAt && now - Date.parse(other.attemptedAt) < day) ||
-      (other.retryAt && now < Date.parse(other.retryAt)));
-    if (busy || post.status !== 'approved' || post.approvedDigest !== entry.approvedDigest || !hasApproval(post)) return false;
+    if (busy(current, post) || post.status !== 'approved' || post.approvedDigest !== entry.approvedDigest || !hasApproval(post)) return false;
     post.status = 'publishing';
     post.attemptedAt = now.toISOString();
-    return true;
+    if (post.platform === 'bluesky') post.recordKey = recordKey(post.id, post.attemptedAt);
+    return { attemptedAt: post.attemptedAt, recordKey: post.recordKey };
   });
-  if (!reserved) return { mode: 'live', outcome: 'held' };
+  if (!reservation) return { mode: 'live', outcome: 'held' };
 
   let receipt;
   try {
-    receipt = await publish();
+    receipt = await publish(reservation);
   } catch (error) {
     await store.transaction(current => {
       const post = findPost(current, entry.id);
@@ -53,7 +63,7 @@ export async function publishNext({ store, catalog, live = false, now = new Date
     const post = findPost(current, entry.id);
     if (post.status !== 'publishing') throw new Error('Unexpected state while recording publication.');
     post.status = 'published';
-    post.receipt = { ...receipt, publishedAt: new Date().toISOString() };
+    post.receipt = { ...receipt, publishedAt: now.toISOString() };
   });
   return { mode: 'live', outcome: 'published' };
 }

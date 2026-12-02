@@ -7,7 +7,8 @@ import { validDate } from '../src/markup.mjs';
 export const emptyState = () => ({ version: 1, queue: {}, imports: {} });
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fields = ['id', 'bookId', 'lang', 'platform', 'kind', 'format', 'scheduledFor', 'campaign', 'text', 'graphicText', 'source'];
-export const approvedDigest = post => digest(fields.map(key => post[key]));
+export const approvedDigest = post => digest([...fields.map(key => post[key]),
+  ...['template','hashtags','alt','textOnly'].filter(key => post[key] !== undefined).map(key => [key, post[key]])]);
 
 function stateFrom(json) {
   const state = JSON.parse(json);

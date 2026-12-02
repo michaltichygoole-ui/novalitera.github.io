@@ -1,27 +1,42 @@
 import { marketingCatalog } from './model.mjs';
 import { localStore, privateGitHubStore } from './state.mjs';
-import { publishNext } from './delivery.mjs';
+import { duePosts, publishNext } from './delivery.mjs';
+import { canPublish, trustedRun } from './guard.mjs';
+import { connect } from './connection.mjs';
+import { graphic } from './graphics.mjs';
 
 try {
-  const catalog = await marketingCatalog();
-  const live = process.argv[2] === '--publish';
-  if (process.argv.length > 2 && !live && process.argv[2] !== '--catalog-only') throw new Error('Unknown command.');
-  if (live && (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
-      process.env.GITHUB_REF !== 'refs/heads/main' || process.env.NOVALITERA_LIVE !== 'true')) {
-    throw new Error('Publishing requires the manually dispatched live workflow on main.');
-  }
-  if (process.argv[2] === '--catalog-only') {
-    console.log(JSON.stringify({ mode: 'dry-run', catalogSize: catalog.size,
-      verifiedFree: [...catalog.values()].filter(book => book.details?.free).length }));
+  const env = process.env;
+  const mode = process.argv[2] || '--dry-run';
+  const platform = env.MARKETING_PLATFORM || undefined;
+  const id = env.MARKETING_POST_ID || undefined;
+  if (platform && !['bluesky', 'mastodon'].includes(platform)) throw new Error('Invalid platform.');
+  if (id && !/^[a-f0-9]{32}$/.test(id)) throw new Error('Invalid post ID.');
+  if (mode === '--verify-connection') {
+    if (env.GITHUB_ACTIONS === 'true' && (!trustedRun(env) || env.GITHUB_EVENT_NAME !== 'workflow_dispatch')) throw new Error('Untrusted workflow.');
+    for (const channel of platform ? [platform] : ['bluesky', 'mastodon']) {
+      await connect(channel, env);
+      console.log(JSON.stringify({ mode: 'verify-connection', platform: channel, verified: true }));
+    }
   } else {
-    const store = live ? await privateGitHubStore({ repo: process.env.MARKETING_STATE_REPO,
-      token: process.env.MARKETING_STATE_TOKEN }) : localStore(process.env.MARKETING_STATE);
-    const result = await publishNext({ catalog, store, live });
-    console.log(JSON.stringify(result));
-    if (result.outcome === 'needs-review') process.exitCode = 1;
+    const catalog = await marketingCatalog();
+    if (mode === '--publish') {
+      if (!canPublish(env)) throw new Error('Publishing is disabled.');
+      const store = await privateGitHubStore({ repo: env.MARKETING_STATE_REPO, token: env.MARKETING_STATE_TOKEN });
+      const result = await publishNext({ catalog, store, live: true, platform, id });
+      console.log(JSON.stringify(result));
+      if (result.outcome === 'needs-review') process.exitCode = 1;
+    } else if (['--catalog-only', '--dry-run'].includes(mode)) {
+      const state = await localStore(env.MARKETING_STATE).read();
+      const due = duePosts(state, catalog, new Date(), { platform, id });
+      const examples = due.length ? due.slice(0, 2) : [...catalog.values()].slice(0, 1)
+        .map(book => ({ bookId: book.id, lang: book.language, platform: 'bluesky', kind: 'intro', format: 'feed', text: book.title, campaign: 'preview' }));
+      for (const post of examples) if (!post.textOnly) await graphic(post, catalog.get(post.bookId));
+      console.log(JSON.stringify({ mode: 'dry-run', due: due.length, checkedArtwork: examples.filter(post => !post.textOnly).length,
+        catalogSize: catalog.size, verifiedFree: [...catalog.values()].filter(book => book.details?.free).length }));
+    } else throw new Error('Unknown command.');
   }
 } catch (error) {
-  // Avoid logging API payloads, private content or secret-bearing configuration.
-  console.error('Marketing run failed. Check the configured private state, approvals and channel settings.');
+  console.error(`Marketing run failed. ${Number.isInteger(error.status) ? `HTTP ${error.status}. ` : ''}Check settings and the private queue.`);
   process.exitCode = 1;
 }

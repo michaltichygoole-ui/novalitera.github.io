@@ -7,7 +7,7 @@ export const root = new URL('../', import.meta.url);
 export const languages = Object.keys(locales);
 export const platforms = ['bluesky', 'mastodon', 'pinterest', 'instagram', 'journal'];
 export const kinds = ['slogan', 'excerpt', 'annotation', 'intro'];
-export const formats = { square: [1080, 1080], portrait: [1000, 1500], story: [1080, 1920] };
+export const formats = { square: [1080, 1080], portrait: [1000, 1500], story: [1080, 1920], landscape: [1200, 630], feed: [1080, 1350] };
 const defaultSite = 'https://michaltichygoole-ui.github.io/novalitera.github.io/';
 const defaultCampaign = 'novalitera-books';
 
@@ -42,9 +42,14 @@ function clean(value, max) {
 
 export function normalizePost(input, catalog) {
   const { bookId, lang, platform, kind, format = 'square', scheduledFor } = input;
+  const template = input.template || 'classic';
+  const hashtags = Array.isArray(input.hashtags) ? input.hashtags : (input.hashtags || '').split(/\s+/).filter(Boolean);
+  const alt = clean(input.alt || '', 1000);
+  if (!['classic','daily','discover','free','lines','journal'].includes(template) || hashtags.length > 5 ||
+      new Set(hashtags).size !== hashtags.length || !hashtags.every(tag => /^#[\p{L}\p{M}\p{N}_]{1,35}$/u.test(tag))) throw new Error('Invalid template or hashtags.');
   if (!catalog.has(bookId) || !languages.includes(lang) || !platforms.includes(platform) ||
       !kinds.includes(kind) || !Object.hasOwn(formats, format) || !validDate(scheduledFor)) {
-    throw new Error('Invalid book, language, channel, content type, format or schedule (YYYY-MM-DD, UTC).');
+    throw new Error('Invalid book, language, channel, content type, format or schedule (YYYY-MM-DD, Europe/Prague).');
   }
   const book = catalog.get(bookId);
   const campaign = clean(input.campaign || defaultCampaign, 60);
@@ -61,7 +66,7 @@ export function normalizePost(input, catalog) {
   if (kind === 'excerpt' && graphicText && !body.includes(graphicText)) throw new Error('Excerpt artwork must use text from the sourced excerpt.');
   const normalized = body.toLocaleLowerCase(lang).replace(/\s+/gu, ' ');
   const id = createHash('sha256').update(JSON.stringify([platform, lang, bookId, normalized])).digest('hex').slice(0, 32);
-  return { id, bookId, lang, platform, kind, format, scheduledFor, campaign, text: body, graphicText, source };
+  return { id, bookId, lang, platform, kind, format, scheduledFor, campaign, text: body, graphicText, source, ...(input.template && { template }), ...(hashtags.length && { hashtags }), ...(alt && { alt }), ...((input.textOnly === true || input.textOnly === 'true') && { textOnly: true }) };
 }
 
 const labels = {
@@ -79,6 +84,7 @@ export function material(post, book) {
   const text = [
     post.kind === 'intro' ? post.text : `${label}: ${post.text}`,
     post.kind === 'excerpt' ? post.source : '',
+    post.hashtags?.join(' '),
     url,
   ].filter(Boolean).join('\n\n');
   return {

@@ -24,13 +24,17 @@
           <label>Jazyk<select name="lang" required><option value="cs">Čeština</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option></select></label>
           <label>Platforma<select name="platform"><option value="bluesky">Bluesky</option><option value="mastodon">Mastodon</option><option value="pinterest">Pinterest</option><option value="instagram">Instagram</option><option value="journal">Novalitera Journal</option></select></label>
           <label>Obsah<select name="kind"><option value="intro">Představení knihy</option><option value="slogan">Propagační slogan</option><option value="excerpt">Ukázka se zdrojem</option><option value="annotation">Anotace</option></select></label>
-          <label>Formát<select name="format"><option value="square">1080 × 1080</option><option value="portrait">1000 × 1500</option><option value="story">1080 × 1920</option></select></label>
-          <label>Plánované datum (UTC)<input type="date" name="scheduledFor" required></label>
+          <label>Formát<select name="format"><option value="square">1080 × 1080</option><option value="portrait">1000 × 1500</option><option value="story">1080 × 1920</option><option value="landscape">1200 × 630</option><option value="feed">1080 × 1350</option></select></label>
+          <label>Plánované datum (Praha)<input type="date" name="scheduledFor" required></label>
           <label>Kampaň<input name="campaign" placeholder="novalitera-books" maxlength="60"></label>
+          <label>Šablona<select name="template"><option value="classic">Did You Know?</option><option value="daily">Novalitera Daily</option><option value="discover">Discover a Book</option><option value="free">Free Reads</option><option value="lines">Between the Lines</option><option value="journal">Novalitera Journal</option></select></label>
+          <label>Hashtagy<input name="hashtags" placeholder="#Novalitera #Čtení" maxlength="180"></label>
           <label>Zdroj ukázky<input name="source" maxlength="240" placeholder="Např. str. 18"></label>
         </div>
         <label>Text příspěvku<textarea name="text" rows="3" maxlength="2500"></textarea></label>
         <label>Volitelný text na grafice<input name="graphicText" maxlength="280"></label>
+        <label>Alternativní text obrázku<input name="alt" maxlength="1000"></label>
+        <label><span><input type="checkbox" name="textOnly" value="true"> Pouze text na Bluesky a Mastodonu</span></label>
         <button type="submit">Uložit koncept</button>
       </form>
       <form id="import" class="inline">
@@ -39,7 +43,7 @@
       </form>
     </section>
     <section id="queue">
-      <h2>Redakční kalendář</h2>
+      <h2>Redakční kalendář</h2><div id="connections" class="actions"></div>
       <div id="entries"></div>
     </section>
     <section id="analytics">
@@ -49,7 +53,7 @@
         <label>Výkaz CSV nebo TSV<input type="file" name="file" accept=".csv,.tsv" required></label>
         <button type="submit">Importovat statistiky</button>
       </form>
-      <div id="report" class="report"></div>
+      <div id="report" class="report"></div><div id="statistics-exports" class="actions"></div>
     </section>
   </main>
 </body>

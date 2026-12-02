@@ -10,7 +10,9 @@ import { graphic } from '../marketing/graphics.mjs';
 import { journalDraft } from '../marketing/export.mjs';
 import { approve, emptyState, enqueue, importStatistics, localStore, overview, privateGitHubStore, recordManual } from '../marketing/state.mjs';
 import { duePosts, publishNext } from '../marketing/delivery.mjs';
-import { checkCaption, socialAdapter } from '../marketing/adapters.mjs';
+import { checkCaption, linkFacets, recordKey, socialAdapter } from '../marketing/adapters.mjs';
+import { canPublish } from '../marketing/guard.mjs';
+import { connect } from '../marketing/connection.mjs';
 import { createAdmin } from '../marketing/admin.mjs';
 
 const catalog = await marketingCatalog('https://example.test/project/');
@@ -117,15 +119,17 @@ test('Bluesky uses official session, blob and record calls with UTF-8 link offse
   const did = 'did:plc:test123';
   const fetcher = async (url, options) => {
     calls.push({ url, options });
-    if (url.endsWith('createSession')) return value({ accessJwt: 'credential-fixture', did });
+    if (url.endsWith('createSession')) return value({ accessJwt: 'credential-fixture', did, handle: 'handle-fixture' });
+    if (url.includes('getRecord?')) return new Response(null, { status: 404 });
     if (url.endsWith('uploadBlob')) return value({ blob: { ref: 'image' } });
-    return value({ uri: `at://${did}/app.bsky.feed.post/3mock` });
+    return value({ uri: `at://${did}/app.bsky.feed.post/${JSON.parse(options.body).rkey}` });
   };
   const publish = socialAdapter(post, free, { BLUESKY_HANDLE: 'handle-fixture', BLUESKY_APP_PASSWORD: 'password-fixture' }, { fetcher, image: jpeg });
-  assert.equal((await publish()).url, `https://bsky.app/profile/${did}/post/3mock`);
-  assert.equal(calls.length, 3);
+  const receipt = await publish({ attemptedAt: now.toISOString() });
+  assert.match(receipt.url, /^https:\/\/bsky\.app\/profile\/did:plc:test123\/post\/[a-z0-9]{13}$/);
+  assert.equal(calls.length, 4);
   assert.ok(calls.every(call => call.url.startsWith('https://bsky.social/xrpc/')));
-  const { record } = JSON.parse(calls[2].options.body);
+  const { record } = JSON.parse(calls[3].options.body);
   const facet = record.facets[0];
   assert.equal(Buffer.from(record.text).subarray(facet.index.byteStart, facet.index.byteEnd).toString(), material(post, free).url);
   assert.deepEqual(record.langs, ['cs']);
@@ -137,6 +141,8 @@ test('Mastodon waits for media and sends a stable idempotency key', async () => 
   const calls = [];
   const fetcher = async (url, options) => {
     calls.push({ url, options });
+    if (url.endsWith('verify_credentials')) return value({ id: 'account', username: 'novalitera', acct: 'novalitera' });
+    if (url.endsWith('/api/v2/instance')) return value({ configuration: { statuses: { max_characters: 500, characters_reserved_per_url: 23 } } });
     if (url.endsWith('/api/v2/media')) return value({ id: 'media', url: null });
     if (url.endsWith('/media/media')) return value({ id: 'media', url: 'https://social.example/image' });
     return value({ id: 'post', url: 'https://social.example/@test/post' });
@@ -144,9 +150,9 @@ test('Mastodon waits for media and sends a stable idempotency key', async () => 
   const publish = socialAdapter(post, free, { MASTODON_TOKEN: 'token-fixture', MASTODON_INSTANCE: 'https://social.example' },
     { fetcher, pause: async () => {}, image: jpeg });
   assert.equal((await publish()).platformId, 'post');
-  assert.equal(calls[1].url, 'https://social.example/api/v1/media/media');
-  assert.equal(calls[2].options.headers['Idempotency-Key'], post.id);
-  assert.deepEqual(JSON.parse(calls[2].options.body).media_ids, ['media']);
+  assert.equal(calls[3].url, 'https://social.example/api/v1/media/media');
+  assert.equal(calls[4].options.headers['Idempotency-Key'], post.id);
+  assert.deepEqual(JSON.parse(calls[4].options.body).media_ids, ['media']);
 });
 
 test('private Actions storage rejects public repositories and writes via compare-and-swap', async () => {
@@ -205,4 +211,35 @@ test('admin enforces loopback origins and supports approval and export end to en
   const exported = await call(`/api/export?id=${post.id}&type=journal`);
   assert.match(await exported.text(), /"books":/);
   assert.equal((await call('/api/record', { id: post.id, url: 'https://example.test/post' })).status, 200);
+});
+
+test('publish guard requires trusted main and a strict opt-in', () => {
+  const env = { GITHUB_ACTIONS: 'true', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'schedule' };
+  assert.equal(canPublish(env), false);
+  assert.equal(canPublish({ ...env, MARKETING_ENABLED: 'True' }), false);
+  assert.equal(canPublish({ ...env, MARKETING_ENABLED: 'true' }), true);
+  assert.equal(canPublish({ ...env, MARKETING_ENABLED: 'true', GITHUB_EVENT_NAME: 'pull_request' }), false);
+});
+test('read-only verification fails on invalid credentials or a different account', async () => {
+  await assert.rejects(connect('bluesky', { BLUESKY_APP_PASSWORD: 'fixture' },
+    async () => new Response(null, { status: 401 })), /HTTP 401/);
+  await assert.rejects(connect('mastodon', { MASTODON_ACCESS_TOKEN: 'fixture' },
+    async () => value({ id: '1', username: 'other', acct: 'other' })), /identity mismatch/);
+});
+test('Bluesky recovers an existing stable record without another write, and encodes Unicode hashtag offsets', async () => {
+  const post = normalize({ lang: 'cs', text: 'Čtěte dál.', hashtags: ['#Čtení'], textOnly: true });
+  const info = material(post, free);
+  const tag = linkFacets(info, post.hashtags)[0];
+  assert.equal(Buffer.from(info.text).subarray(tag.index.byteStart, tag.index.byteEnd).toString(), '#Čtení');
+  const rkey = recordKey(post.id, now.toISOString());
+  let calls = 0;
+  const adapter = socialAdapter(post, free, { BLUESKY_APP_PASSWORD: 'fixture' }, { fetcher: async url => {
+    calls++;
+    if (url.endsWith('createSession')) return value({ handle: 'novalitera.bsky.social', did: 'did:plc:fixture', accessJwt: 'fixture' });
+    assert.ok(url.includes('getRecord?'));
+    assert.equal(new URL(url).searchParams.get('rkey'), rkey);
+    return value({ uri: `at://did:plc:fixture/app.bsky.feed.post/${rkey}`, value: { text: info.text } });
+  } });
+  assert.match((await adapter({ attemptedAt: now.toISOString(), recordKey: rkey })).url, new RegExp(rkey + '$'));
+  assert.equal(calls, 2);
 });

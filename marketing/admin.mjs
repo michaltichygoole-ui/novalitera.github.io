@@ -5,6 +5,7 @@ import { marketingCatalog, normalizePost, importPosts, material, root } from './
 import { approve, enqueue, findPost, importStatistics, localStore, overview, recordManual } from './state.mjs';
 import { graphic, imageAlt } from './graphics.mjs';
 import { journalDraft } from './export.mjs';
+import { connect } from './connection.mjs';
 import { checkCaption } from './adapters.mjs';
 
 const ui = new URL('./ui/', import.meta.url);
@@ -62,6 +63,24 @@ export function createAdmin({ catalog, store }) {
           queue: Object.values(state.queue).map(post => ({ ...post, caption: material(post, catalog.get(post.bookId)).text })),
           statistics: overview(state) });
       }
+      if (request.method === 'GET' && path === '/api/statistics') {
+        const state = await store.read();
+        const report = overview(state);
+        const publications = Object.values(state.queue).filter(post => post.receipt).map(post =>
+          ({ id: post.id, platform: post.platform, lang: post.lang, ...post.receipt }));
+        if (url.searchParams.get('format') === 'csv') {
+          const quote = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+          const rows = [
+            ...Object.entries(report.activity).flatMap(([key, stats]) => Object.entries(stats).map(([metric, value]) => ['traffic', key, metric, value])),
+            ...Object.entries(report.byBook).map(([key, units]) => ['sales', key, 'units', units]),
+            ...Object.entries(report.sales).map(([key, amount]) => ['sales', key, 'net revenue', amount]),
+            ...publications.map(post => ['publication', post.id, post.platform, post.publishedAt, post.url]),
+          ];
+          return output(response, 200, 'text/csv; charset=utf-8', 'kind,key,metric,value,url\n' +
+            rows.map(row => row.map(quote).join(',')).join('\n'), 'novalitera-statistics.csv');
+        }
+        return output(response, 200, 'application/json; charset=utf-8', JSON.stringify({ ...report, publications }, null, 2), 'novalitera-statistics.json');
+      }
       if (request.method === 'GET' && path === '/api/export') {
         const post = findPost(await store.read(), url.searchParams.get('id'));
         const book = catalog.get(post.bookId);
@@ -89,6 +108,20 @@ export function createAdmin({ catalog, store }) {
           const posts = importPosts(body.payload, body.type, catalog);
           return json(response, { added: await store.transaction(state => enqueue(state, posts)) });
         }
+        case '/api/edit':
+          await store.transaction(state => {
+            const post = findPost(state, body.id);
+            if (post.status !== 'draft') throw new Error('Return the post to draft before editing.');
+            const updated = normalizePost({ ...post, text: body.text, scheduledFor: body.scheduledFor }, catalog);
+            if (updated.id !== post.id && Object.hasOwn(state.queue, updated.id)) throw new Error('Duplicate post.');
+            delete state.queue[post.id];
+            enqueue(state, [updated]);
+          });
+          return json(response, { ok: true });
+        case '/api/verify':
+          try { await connect(body.platform); }
+          catch { throw new Error('Connection verification failed. Check local configuration.'); }
+          return json(response, { ok: true });
         case '/api/approve':
           await store.transaction(state => {
             const post = findPost(state, body.id);

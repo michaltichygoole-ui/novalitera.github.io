@@ -2,13 +2,20 @@ name: NOVALITERA Marketing Engine
 
 on:
   schedule:
-    - cron: '17 10 * * 2'
+    - cron: '17 10 * * *'
   workflow_dispatch:
     inputs:
-      publish:
-        description: 'Deliver one approved and due post from the private queue'
-        type: boolean
-        default: false
+      mode:
+        type: choice
+        options: [dry-run, verify-connection, publish]
+        default: dry-run
+      platform:
+        type: choice
+        options: [all, bluesky, mastodon]
+        default: all
+      post_id:
+        description: Optional approved post ID
+        type: string
 
 permissions:
   contents: read
@@ -19,41 +26,57 @@ concurrency:
 
 jobs:
   dry-run:
-    if: github.event_name == 'schedule' || !inputs.publish
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && vars.MARKETING_ENABLED != 'true') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
       - run: npm ci
-      - run: npm run marketing:plan -- --catalog-only
-        env:
-          SITE_URL: ${{ vars.MARKETING_SITE_URL }}
+      - run: npm run marketing:plan -- --dry-run
 
-  publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+  connected:
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-connection') || (vars.MARKETING_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.mode == 'publish')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: marketing-live
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
       - run: npm ci
-      - run: npm run marketing:plan -- --publish
-        env:
-          NOVALITERA_LIVE: 'true'
+      - env:
+          MODE: ${{ inputs.mode || 'publish' }}
+          MARKETING_ENABLED: ${{ vars.MARKETING_ENABLED }}
+          MARKETING_PLATFORM: ${{ inputs.platform != 'all' && inputs.platform || '' }}
+          MARKETING_POST_ID: ${{ inputs.post_id }}
           SITE_URL: ${{ vars.MARKETING_SITE_URL }}
           MARKETING_STATE_REPO: ${{ vars.MARKETING_STATE_REPO }}
           MARKETING_STATE_TOKEN: ${{ secrets.MARKETING_STATE_TOKEN }}
-          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
+          BLUESKY_SERVICE: ${{ vars.BLUESKY_SERVICE }}
           BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
-          MASTODON_INSTANCE: ${{ vars.MASTODON_INSTANCE }}
-          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+          MASTODON_BASE_URL: ${{ vars.MASTODON_BASE_URL }}
+          MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
+          MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+        run: |
+          case "$MODE" in
+            verify-connection) npm run marketing:plan -- --verify-connection ;;
+            publish)
+              if [ -n "$MARKETING_PLATFORM" ] || [ -n "$MARKETING_POST_ID" ]; then
+                npm run marketing:plan -- --publish
+              else
+                for channel in bluesky mastodon; do
+                  MARKETING_PLATFORM="$channel" npm run marketing:plan -- --publish || result=1
+                done
+                exit "${result:-0}"
+              fi ;;
+            *) exit 2 ;;
+          esac
