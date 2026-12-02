@@ -60,6 +60,15 @@ function entry(post, book) {
   const details = node('details');
   details.append(node('summary', 'Zobrazit text příspěvku'), node('p', post.caption, 'caption'));
   item.append(details);
+  if (post.status === 'draft') {
+    const label = node('label');
+    const select = node('input');
+    select.type = 'checkbox';
+    select.value = post.id;
+    select.className = 'batch-selection';
+    label.append(select, ' Vybrat ke schválení');
+    item.append(label);
+  }
   const preview = node('img');
   preview.alt = post.alt || book.title;
   preview.className = 'art-preview';
@@ -140,9 +149,31 @@ async function refresh() {
   else select.value = data.books.find(book => book.language === draft.elements.lang.value)?.id ?? data.books[0]?.id ?? '';
   const queue = [...data.queue].sort((a, b) => a.scheduledFor.localeCompare(b.scheduledFor));
   document.querySelector('#entries').replaceChildren(...(queue.length ? queue.map(post => entry(post, books.get(post.bookId))) : [node('p', 'V kalendáři zatím nejsou žádné příspěvky.')]));
-  const { activity, sales, byBook } = data.statistics;
+  document.querySelector('#channel-cards').replaceChildren(...data.channels.map(channel => {
+    const panel = node('div');
+    const auth = { verified:'ověřeno', failed:'selhalo', unknown:'neověřeno' };
+    panel.append(node('h3', channel.label),
+      node('p', channel.available
+        ? `${channel.configured ? 'Místní údaje připravené' : 'Místní údaje chybějí'} · ${auth[channel.authentication]}`
+        : 'Ruční export'),
+      node('p', `Automatizace: ${channel.automation ? 'zapnutá' : 'vypnutá'} · Ve frontě: ${channel.planned}`),
+      node('p', channel.capabilities.map(key => capabilityLabels[key] ?? key).join(', ')));
+    if (channel.account) panel.append(node('p', channel.account));
+    if (channel.lastPublishedAt) panel.append(node('p', 'Poslední publikace: ' + new Date(channel.lastPublishedAt).toLocaleString('cs')));
+    if (channel.lastError) panel.append(node('p', channel.lastError));
+    if (channel.tokenExpiresAt) panel.append(node('p', 'Platnost tokenu do: ' + new Date(channel.tokenExpiresAt).toLocaleDateString('cs')));
+    if (Object.keys(channel.metrics).length) panel.append(node('p', metricText(channel.metrics)));
+    if (channel.configured) panel.append(action('Ověřit účet', async () => {
+      try { await request('/api/verify', { platform: channel.platform }); }
+      finally { await refresh(); }
+      return 'Identita účtu ověřena.';
+    }));
+    return panel;
+  }));
+  const { activity, sales, byBook, search } = data.statistics;
   document.querySelector('#report').replaceChildren(
-    reportGroup('Návštěvnost', activity, (key, value) => `${key} · ${value.visits} návštěv, ${value.clicks} kliknutí, ${value.impressions} zobrazení, ${value.engagements} interakcí`),
+    reportGroup('Návštěvnost', activity, (key, value) => `${key} · ${metricText(value)}`),
+    reportGroup('Search Console', search, (key, value) => `${metricLabels[key]}: ${value}`),
     reportGroup('Příjmy', sales, (key, value) => `${value} ${key}`),
     reportGroup('Prodeje podle knih', byBook, (key, value) => `${books.get(key)?.title ?? key} · ${value} ks`),
   );
@@ -156,12 +187,21 @@ function handle(id, callback) {
   });
 }
 
+const formatForChannel = { instagram:'feed', pinterest:'portrait', tiktok:'story',
+  facebook:'landscape', linkedin:'landscape', youtube:'landscape', x:'landscape' };
+draft.elements.platform.addEventListener('change', () => {
+  draft.elements.format.value = formatForChannel[draft.elements.platform.value] || 'square';
+});
 draft.elements.scheduledFor.value = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date());
-for (const channel of ['bluesky', 'mastodon', 'facebook', 'instagram']) document.querySelector('#connections').append(
-  action('Ověřit ' + channel, async () => {
-    await request('/api/verify', { platform: channel });
-    return 'Identita účtu ověřena.';
-  }));
+const capabilityLabels = { text:'Text', image:'Obrázky', alt:'Alternativní text', links:'Odkazy', hashtags:'Hashtagy', language:'Jazyk',
+  export:'Export', 'video-metadata':'Podklady pro video', markdown:'Markdown', rss:'RSS' };
+const metricLabels = { visits:'návštěvy', clicks:'kliknutí', impressions:'zobrazení',
+  engagements:'interakce', reactions:'reakce', shares:'sdílení' };
+const metricText = metrics => Object.entries(metrics).map(([key,value]) => `${metricLabels[key]}: ${value}`).join(', ');
+document.querySelector('#batch-actions').append(action('Schválit vybrané koncepty', () => {
+  const ids = [...document.querySelectorAll('.batch-selection:checked')].map(input => input.value);
+  return update('approve-batch', { ids }, `Schváleno: ${ids.length}.`);
+}));
 for (const format of ['csv', 'json']) document.querySelector('#statistics-exports').append(
   action('Export ' + format.toUpperCase(), async () => {
     const response = await request('/api/statistics?format=' + format);

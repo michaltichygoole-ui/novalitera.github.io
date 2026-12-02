@@ -13,13 +13,13 @@ const idFrom = data => {
 export async function connectMeta(platform, env = process.env, fetcher = fetch) {
   const page = env.META_PAGE_ID;
   const token = env.META_PAGE_ACCESS_TOKEN;
-  const version = env.META_GRAPH_VERSION || 'v23.0';
+  const version = env.META_GRAPH_VERSION || 'v27.0';
   if (!numeric(page) || !token || !/^v\d{2}\.0$/.test(version)) throw new Error('Configure the Meta Page ID and access token.');
   const auth = bearer(token);
-  const api = async (path, params, body) => {
+  const api = async (path, params, body, requestAuth = auth) => {
     const url = new URL(`https://graph.facebook.com/${version}/${path}`);
     url.search = new URLSearchParams(params);
-    const response = await fetcher(url.href, { headers: auth, signal: AbortSignal.timeout(20000), redirect: 'error',
+    const response = await fetcher(url.href, { headers: requestAuth, signal: AbortSignal.timeout(20000), redirect: 'error',
       ...(body && { method: 'POST', body }) });
     if (!response.ok) throw new PlatformError('Meta Graph API', response);
     return response.json();
@@ -27,13 +27,27 @@ export async function connectMeta(platform, env = process.env, fetcher = fetch) 
   if (!metaPlatforms.includes(platform)) throw new Error('Select Facebook or Instagram.');
   const identity = await api('me', { fields: platform === 'instagram' ? 'id,instagram_business_account{id,username}' : 'id' });
   if (identity.id !== page) throw new Error('Unexpected Facebook Page identity.');
-  if (platform === 'facebook') return { api, page };
+  let tokenExpiresAt;
+  let permissions;
+  if (env.META_APP_ACCESS_TOKEN) {
+    const { data } = await api('debug_token', { input_token: token }, undefined, bearer(env.META_APP_ACCESS_TOKEN));
+    if (data?.is_valid !== true) throw new Error('Meta Page token is invalid.');
+    const expires = [data.expires_at, data.data_access_expires_at].filter(value => Number.isInteger(value) && value > 0);
+    if (expires.length) tokenExpiresAt = new Date(Math.min(...expires) * 1000).toISOString();
+    if (tokenExpiresAt && Date.parse(tokenExpiresAt) <= Date.now()) throw new Error('Meta Page token has expired.');
+    permissions = Array.isArray(data.scopes) ? data.scopes.filter(value => /^[a-z_]+$/.test(value)) : [];
+    const required = platform === 'facebook' ? ['pages_manage_posts', 'pages_read_engagement'] :
+      ['instagram_basic', 'instagram_content_publish', 'pages_read_engagement'];
+    if (!required.every(scope => permissions.includes(scope))) throw new Error('Meta token lacks required permissions.');
+  }
+  if (platform === 'facebook') return { api, page, account: page, tokenExpiresAt, permissions };
   const expected = env.INSTAGRAM_USERNAME?.toLowerCase();
   const account = identity.instagram_business_account;
-  if (!expected || !numeric(account?.id) || account.username?.toLowerCase() !== expected) {
+  if (!expected || !numeric(account?.id) || account.username?.toLowerCase() !== expected ||
+      (env.META_INSTAGRAM_ID && account.id !== env.META_INSTAGRAM_ID)) {
     throw new Error('Unexpected Instagram professional account.');
   }
-  return { api, page, ig: account.id };
+  return { api, page, ig: account.id, account: account.username, tokenExpiresAt, permissions };
 }
 
 export function metaAdapter(post, book, env = process.env, {
@@ -44,7 +58,10 @@ export function metaAdapter(post, book, env = process.env, {
     throw new Error('Instagram requires a book cover and a caption up to 2,200 characters.');
   }
   return async () => {
-    const { api, page, ig } = await connectMeta(post.platform, env, fetcher);
+    const { api, page, ig, tokenExpiresAt } = await connectMeta(post.platform, env, fetcher);
+    if (tokenExpiresAt && Date.parse(tokenExpiresAt) - Date.now() < 7 * 86400000) {
+      console.warn('::warning title=Meta token::Access token expires within seven days.');
+    }
     if (post.platform === 'facebook') {
       if (post.textOnly) {
         const { id } = await api(page + '/feed', {}, new URLSearchParams({ message: info.text }));

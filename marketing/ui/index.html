@@ -11,18 +11,19 @@
 <body>
   <header><div class="wrap bar">
     <a class="brand" href="/"><img src="/logo.svg" alt="" width="42" height="42">NOVALITERA</a>
-    <nav aria-label="Administrace"><a href="#compose">Nový materiál</a><a href="#queue">Kalendář</a><a href="#analytics">Statistiky</a></nav>
+    <nav aria-label="Administrace"><a href="#channels">Kanály</a><a href="#compose">Nový materiál</a><a href="#queue">Kalendář</a><a href="#analytics">Statistiky</a></nav>
   </div></header>
   <main class="wrap">
     <section class="intro"><h1>Marketing Engine</h1><p>Redakční příprava kampaní, schvalování a export materiálů.</p></section>
     <p id="status" role="status" aria-live="polite"></p>
+    <section id="channels"><h2>Kanály</h2><p>Ověření a vypínače zde zobrazují stav místního procesu. Nastavení GitHub Actions spravuje instalační skript.</p><div id="channel-cards" class="report"></div></section>
     <section id="compose">
       <h2>Nový materiál</h2>
       <form id="draft">
         <div class="fields">
           <label>Kniha<select name="bookId" required></select></label>
           <label>Jazyk<select name="lang" required><option value="cs">Čeština</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option></select></label>
-          <label>Platforma<select name="platform"><option value="bluesky">Bluesky</option><option value="mastodon">Mastodon</option><option value="pinterest">Pinterest</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="x">X</option><option value="tiktok">TikTok</option><option value="journal">Novalitera Journal</option></select></label>
+          <label>Platforma<select name="platform"><option value="bluesky">Bluesky</option><option value="mastodon">Mastodon</option><option value="pinterest">Pinterest</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="x">X</option><option value="tiktok">TikTok</option><option value="threads">Threads</option><option value="telegram">Telegram</option><option value="tumblr">Tumblr</option><option value="reddit">Reddit</option><option value="linkedin">LinkedIn</option><option value="youtube">YouTube</option><option value="journal">Novalitera Journal</option></select></label>
           <label>Obsah<select name="kind"><option value="intro">Představení knihy</option><option value="slogan">Propagační slogan</option><option value="excerpt">Ukázka se zdrojem</option><option value="annotation">Anotace</option></select></label>
           <label>Formát<select name="format"><option value="square">1080 × 1080</option><option value="portrait">1000 × 1500</option><option value="story">1080 × 1920</option><option value="landscape">1200 × 630</option><option value="feed">1080 × 1350</option></select></label>
           <label>Plánované datum (Praha)<input type="date" name="scheduledFor" required></label>
@@ -44,12 +45,12 @@
     </section>
     <section id="queue">
       <h2>Redakční kalendář</h2><div id="connections" class="actions"></div>
-      <div id="entries"></div>
+      <div id="batch-actions"></div><div id="entries"></div>
     </section>
     <section id="analytics">
       <h2>Statistiky</h2>
       <form id="stats" class="inline">
-        <label>Typ výkazu<select name="kind"><option value="traffic">Návštěvnost a kliknutí</option><option value="sales">Prodeje Google Play Books</option></select></label>
+        <label>Typ výkazu<select name="kind"><option value="traffic">Návštěvnost a kliknutí</option><option value="search">Google Search Console</option><option value="sales">Prodeje Google Play Books</option></select></label>
         <label>Výkaz CSV nebo TSV<input type="file" name="file" accept=".csv,.tsv" required></label>
         <button type="submit">Importovat statistiky</button>
       </form>

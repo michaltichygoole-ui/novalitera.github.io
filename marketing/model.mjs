@@ -5,8 +5,9 @@ import { bookPath, validDate } from '../src/markup.mjs';
 
 export const root = new URL('../', import.meta.url);
 export const languages = Object.keys(locales);
-export const platforms = ['bluesky', 'mastodon', 'pinterest', 'instagram', 'facebook', 'x', 'tiktok', 'journal'];
-export const automatedPlatforms = ['bluesky', 'mastodon', 'facebook', 'instagram'];
+export const platforms = ['bluesky', 'mastodon', 'pinterest', 'instagram', 'facebook', 'threads', 'tumblr',
+  'telegram', 'reddit', 'linkedin', 'youtube', 'x', 'tiktok', 'journal'];
+export const automatedPlatforms = ['bluesky', 'mastodon', 'facebook', 'instagram', 'threads', 'tumblr', 'telegram'];
 export const kinds = ['slogan', 'excerpt', 'annotation', 'intro'];
 export const formats = { square: [1080, 1080], portrait: [1000, 1500], story: [1080, 1920], landscape: [1200, 630], feed: [1080, 1350] };
 const defaultSite = 'https://michaltichygoole-ui.github.io/novalitera.github.io/';

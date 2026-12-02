@@ -12,7 +12,7 @@ bash scripts/setup-marketing.sh
 
 Instalátor zkontroluje Git, GitHub CLI, Node.js 22+ a npm. Chybějící balíčky nabídne nainstalovat z Ubuntu nebo přes Node.js 24 ze Snap Store. Použije platné přihlášení GitHub CLI nebo otevře standardní přihlášení v prohlížeči. Přihlášený účet potřebuje přístup ke čtení soukromého repozitáře a správu Actions Variables a Environment Secrets v tomto repozitáři. Instalátor nežádá další organizační oprávnění.
 
-Nastaví požadované proměnné a potvrdí `MARKETING_ENABLED=false`. Případnou vlastní adresu webu zachová. Zkontroluje, že repozitář se stavem je soukromý, že má `marketing-state.json` na větvi `main` a že je soubor platný pro Engine. Soubor ze vzdáleného repozitáře pouze čte. Soukromá místní kopie pro editaci vznikne jen tehdy, když cesta dosud neexistuje. Místní úpravy se samy nesynchronizují se vzdáleným repozitářem.
+Nastaví požadované proměnné. Hodnotu `MARKETING_ENABLED` zachová. Případnou vlastní adresu webu zachová. Zkontroluje, že repozitář se stavem je soukromý, že má `marketing-state.json` na větvi `main` a že je soubor platný pro Engine. Soubor ze vzdáleného repozitáře pouze čte. Soukromá místní kopie pro editaci vznikne jen tehdy, když cesta dosud neexistuje. Místní úpravy se samy nesynchronizují se vzdáleným repozitářem.
 
 Instalátor otevře stránky pro vytvoření výhradně chybějících přístupových údajů. V terminálu je zadáš skrytě a GitHub CLI je převezme přes standardní vstup přímo do Environment Secrets. Pokud jsou údaje uložené, ale ověření selže, nahraď příslušný údaj bezpečně přes `gh secret set NÁZEV --env marketing-live --repo michaltichygoole-ui/novalitera.github.io` a spusť instalaci znovu. Dříve sdílené nebo zneplatněné hodnoty nepoužívej.
 
@@ -73,7 +73,7 @@ MARKETING_REQUIRE_APPROVAL=false npm run marketing:plan
 Engine umí publikovat přes oficiální Meta Graph API na **Facebook stránku** a na veřejný **profesionální účet Instagramu** připojený k této stránce. Osobní profily Facebooku nejsou cílem adaptéru. Propojení může vyžadovat nastavení aplikace, přístup ke stránce a schválení oprávnění podle účtu a režimu aplikace.
 
 1. V aplikaci Meta přidej příslušné produkty a získej **Page Access Token** cílové Facebook stránky. Pro Facebook použij oprávnění `pages_manage_posts` a `pages_read_engagement`. Pro Instagram s Facebook Login potřebuješ také `instagram_basic` a `instagram_content_publish`. Při výběru stránky může být potřeba `pages_show_list`.
-2. Přidej GitHub Actions proměnnou `META_PAGE_ID` s číselným ID Facebook stránky. Pro Instagram přidej `INSTAGRAM_USERNAME` s názvem účtu bez zavináče. Volitelná `META_GRAPH_VERSION` mění verzi podporovanou aplikací. Výchozí je `v23.0`.
+2. Přidej GitHub Actions proměnnou `META_PAGE_ID` s číselným ID Facebook stránky. Pro Instagram přidej `INSTAGRAM_USERNAME` s názvem účtu bez zavináče. Volitelná `META_GRAPH_VERSION` mění verzi podporovanou aplikací. Výchozí je `v27.0`.
 3. Token ulož přímo do Environment Secrets prostředí `marketing-live` pod názvem `META_PAGE_ACCESS_TOKEN`.
 
    ```bash
@@ -96,3 +96,79 @@ Facebook zpracuje vlastní grafiku s alternativním textem nebo textový přísp
 Pro X a TikTok je v administraci připravený ruční export grafiky a textu. Automatické publikování na X závisí na podmínkách a tarifu vývojářského účtu. Engine proto žádné požadavky na X neposílá. Podmínky ověř v [ceníku X API](https://docs.x.com/x-api/getting-started/pricing).
 
 TikTok Direct Post podléhá auditu aplikace a požadavkům na souhlas uživatele s konkrétním obsahem. Neauditované aplikace mají omezenou viditelnost. Proto je TikTok pro tento interní autonomní nástroj připravený jako ruční export. [Pravidla TikTok Content Posting API](https://developers.tiktok.com/doc/content-posting-api-guidelines/)
+
+## Univerzální Engine 2.0
+
+| Kanál | Způsob | Co zbývá před skutečným zapnutím |
+|---|---|---|
+| Bluesky, Mastodon | Stávající automatické texty a obrázky | Stávající účty používají dosavadní plán a pravidla. |
+| Facebook, Instagram | Graph API pro stránku a připojený profesionální účet | Uložit Page Access Token, ověřit přes `--meta` a povolit vybraný kanál. |
+| Telegram | Bot API pro text a fotky na veřejný kanál | BotFather, veřejný `@kanál` a bot jako administrátor s právem publikovat. |
+| Threads | Oficiální Threads API, text, odkazy a permalink | Aplikace Meta s Threads API, token se `threads_basic` a `threads_content_publish`. Přístup pro jiné uživatele může vyžadovat App Review. |
+| Tumblr | Oficiální REST API, NPF text a tagy | Zaregistrovaná aplikace, OAuth 2.0 uživatelský token s oprávněním `write` pro daný blog. |
+| Pinterest | Vertikální PNG a text k ručnímu vložení | Pro API je potřeba vývojářská aplikace, schválený přístup a oprávnění k vytvoření Pinů na vybrané nástěnce. |
+| Reddit | Text a odkaz k ručnímu použití | Vývojářská aplikace, schválený přístup podle aktuálních Data API podmínek, OAuth `submit` a pravidla cílového subredditu. |
+| LinkedIn | Text a PNG pro ruční použití | Pro stránku je potřeba schválený Community Management přístup, role správce a `w_organization_social`. Osobní sdílení má jiné oprávnění. |
+| YouTube | Text, UTM a PNG pro miniaturu | Video, OAuth `youtube.upload`, kvóta a audit projektu pro veřejné nahrávky, pokud ho YouTube vyžaduje. Engine nevytváří video. |
+| TikTok | Text a materiály k ručnímu použití | Direct Post audit, souhlas autora s publikací a u některých médií ověření domény. |
+| X | Text a PNG pro ruční použití | Aktivní vývojářský tarif, ověřené ceny a oprávnění k zápisu. Žádné placené požadavky Engine neodesílá. |
+
+Nové adaptéry jsou otestované se simulovanými odpověďmi. Živé ověření identity
+proveď po autorizaci. Dostupnost produktů a aktuální ceníky se řídí pravidly
+platformy. Přímý přístup k části dokumentace byl při vývoji zablokován cloudovou
+sítí. Výchozí verze Graph API vychází z
+[oficiálního Meta SDK v27.0.0](https://github.com/meta/facebook-nodejs-business-sdk/releases/tag/v27.0.0).
+Meta ID jsou `1409334285605655` a `17841462361385894`, Instagram účet je
+`novalitera.books`. Volitelný `META_APP_ACCESS_TOKEN` v Environment Secrets
+umožní ověřit oprávnění a známé datum expirace přes `debug_token`. Při ověření
+nebo odesílání API upozorní na expiraci do sedmi dnů, pokud ji nahlásí. S pouhým
+Page Access Tokenem lze ověřit identitu, plný rozsah oprávnění a dobu platnosti
+ale nelze nezávisle potvrdit.
+
+### Instalátor a ověření
+
+```bash
+bash scripts/setup-marketing.sh --status
+bash scripts/setup-marketing.sh --meta
+bash scripts/setup-marketing.sh --verify facebook
+bash scripts/setup-marketing.sh --verify instagram
+```
+
+`--meta` nastaví veřejné identifikátory a skrytě si vyžádá Page Access Token
+jen tehdy, když secret chybí. `--threads`, `--tumblr`, `--telegram` nastavují
+volitelné adaptéry. `--all` nabídne všechny podporované doplňky. `--pinterest`
+vysvětlí ruční export. `--verify` bez platformy ověří frontu a zapnuté kanály.
+`--enable facebook` a analogické příkazy nejdřív ověří účet a soukromou frontu,
+poté žádají o výslovný souhlas. `--disable facebook` kanál vypne. Žádný nový
+režim nepřepisuje globální `MARKETING_ENABLED` ani stávající Secrets Bluesky a
+Mastodonu. Nové kanály vyžadují schválení každého příspěvku i při volbě bez
+schvalování pro Bluesky a Mastodon.
+
+### Obsah a statistiky
+
+Soubor `novalitera-2-koncepty.json` obsahuje 100 neschválených variant ve
+formátu pro import v administraci. Drží se odděleně od zdrojového kódu a Pages.
+Import přidává položky pomocí stabilních ID. Existující stav si před sloučením
+stáhni do místní kopie a po kontrole přenes změnu do soukromého repozitáře bez
+přepisování jeho historie. V administraci lze vybrané koncepty schválit hromadně
+a pro každou jejich jazykovou a platformní variantu otevřít vlastní náhled.
+
+Místní panel kanálů ukazuje konfiguraci procesu, poslední ověření, plánované
+položky, historii, chyby a importované metriky. Pro vzdálené nastavení a jeho
+ověření slouží `--status` a `--verify`. Podporované sociální metriky lze
+importovat CSV sloupci `visits`, `clicks`, `impressions`, `engagements`,
+`reactions` a `shares`. Google Search Console přijímá denní soubor s
+`Date,Clicks,Impressions` nebo českými názvy těchto sloupců. Export Google Play
+Books zůstává podporovaný. Přehled uvádí pouze importované metriky a zaznamenané
+publikace. Z chybějících metrik se neodvozuje nulová návštěvnost.
+
+Dokumentace poskytovatelů:
+[Threads](https://developers.facebook.com/docs/threads/) ·
+[Telegram](https://core.telegram.org/bots/api) ·
+[Tumblr](https://www.tumblr.com/docs/en/api/v2) ·
+[Pinterest](https://developers.pinterest.com/docs/api/v5/) ·
+[Reddit](https://developers.reddit.com/docs/) ·
+[LinkedIn](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api) ·
+[YouTube](https://developers.google.com/youtube/v3/docs/videos/insert) ·
+[TikTok](https://developers.tiktok.com/doc/content-posting-api-guidelines/) ·
+[X](https://docs.x.com/x-api/getting-started/pricing)

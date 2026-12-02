@@ -12,7 +12,7 @@ on:
         default: dry-run
       platform:
         type: choice
-        options: [all, bluesky, mastodon, facebook, instagram]
+        options: [all, bluesky, mastodon, facebook, instagram, threads, tumblr, telegram]
         default: all
       setup_id:
         description: Optional installer correlation ID
@@ -82,6 +82,19 @@ jobs:
           META_PAGE_ID: ${{ vars.META_PAGE_ID }}
           META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
           INSTAGRAM_USERNAME: ${{ vars.INSTAGRAM_USERNAME }}
+          META_INSTAGRAM_ID: ${{ vars.META_INSTAGRAM_ID }}
+          META_APP_ACCESS_TOKEN: ${{ secrets.META_APP_ACCESS_TOKEN }}
+          MARKETING_BLUESKY_ENABLED: ${{ vars.MARKETING_BLUESKY_ENABLED }}
+          MARKETING_MASTODON_ENABLED: ${{ vars.MARKETING_MASTODON_ENABLED }}
+          MARKETING_THREADS_ENABLED: ${{ vars.MARKETING_THREADS_ENABLED }}
+          MARKETING_TUMBLR_ENABLED: ${{ vars.MARKETING_TUMBLR_ENABLED }}
+          MARKETING_TELEGRAM_ENABLED: ${{ vars.MARKETING_TELEGRAM_ENABLED }}
+          THREADS_USERNAME: ${{ vars.THREADS_USERNAME }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          TUMBLR_BLOG: ${{ vars.TUMBLR_BLOG }}
+          TUMBLR_ACCESS_TOKEN: ${{ secrets.TUMBLR_ACCESS_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
           case "$MODE" in
             verify-connection) npm run marketing:plan -- --verify-connection ;;
@@ -90,9 +103,14 @@ jobs:
               if [ -n "$MARKETING_PLATFORM" ] || [ -n "$MARKETING_POST_ID" ]; then
                 npm run marketing:plan -- --publish
               else
-                channels=(bluesky mastodon)
+                channels=()
+                if [ "$MARKETING_BLUESKY_ENABLED" != false ]; then channels+=(bluesky); fi
+                if [ "$MARKETING_MASTODON_ENABLED" != false ]; then channels+=(mastodon); fi
                 if [ "$MARKETING_FACEBOOK_ENABLED" = true ]; then channels+=(facebook); fi
                 if [ "$MARKETING_INSTAGRAM_ENABLED" = true ]; then channels+=(instagram); fi
+                if [ "$MARKETING_THREADS_ENABLED" = true ]; then channels+=(threads); fi
+                if [ "$MARKETING_TUMBLR_ENABLED" = true ]; then channels+=(tumblr); fi
+                if [ "$MARKETING_TELEGRAM_ENABLED" = true ]; then channels+=(telegram); fi
                 for channel in "${channels[@]}"; do
                   MARKETING_PLATFORM="$channel" npm run marketing:plan -- --publish || result=1
                 done

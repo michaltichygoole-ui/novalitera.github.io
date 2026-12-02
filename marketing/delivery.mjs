@@ -6,8 +6,9 @@ const day = 24 * 60 * 60 * 1000;
 const pragueDay = date => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(date);
 
 function eligible(post, requireApproval) {
+  const required = typeof requireApproval === 'function' ? requireApproval(post.platform) : requireApproval;
   return post.status === 'approved' ? hasApproval(post) :
-    !requireApproval && post.status === 'draft' && !post.attemptedAt && !post.receipt;
+    !required && post.status === 'draft' && !post.attemptedAt && !post.receipt;
 }
 
 export function duePosts(state, catalog, now = new Date(), { platform, id, requireApproval = true, channels = automatedPlatforms } = {}) {

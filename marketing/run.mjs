@@ -2,8 +2,7 @@ import { automatedPlatforms, marketingCatalog } from './model.mjs';
 import { localStore, privateGitHubStore, PrivateStateError } from './state.mjs';
 import { duePosts, publishNext } from './delivery.mjs';
 import { canPublish, trustedRun } from './guard.mjs';
-import { connect } from './connection.mjs';
-import { connectMeta, metaPlatforms } from './meta.mjs';
+import { isEnabled, verifyChannel } from './channels.mjs';
 import { graphic } from './graphics.mjs';
 
 try {
@@ -11,9 +10,8 @@ try {
   const mode = process.argv[2] || '--dry-run';
   const platform = env.MARKETING_PLATFORM || undefined;
   const id = env.MARKETING_POST_ID || undefined;
-  const requireApproval = env.MARKETING_REQUIRE_APPROVAL !== 'false';
-  const channels = automatedPlatforms.filter(channel => !metaPlatforms.includes(channel) ||
-    env[`MARKETING_${channel.toUpperCase()}_ENABLED`] === 'true');
+  const requireApproval = channel => !['bluesky','mastodon'].includes(channel) || env.MARKETING_REQUIRE_APPROVAL !== 'false';
+  const channels = automatedPlatforms.filter(channel => isEnabled(channel, env));
   if (platform && !automatedPlatforms.includes(platform)) throw new Error('Invalid platform.');
   if (id && !/^[a-f0-9]{32}$/.test(id)) throw new Error('Invalid post ID.');
   if (mode === '--verify-state') {
@@ -24,8 +22,10 @@ try {
   } else if (mode === '--verify-connection') {
     if (env.GITHUB_ACTIONS === 'true' && (!trustedRun(env) || env.GITHUB_EVENT_NAME !== 'workflow_dispatch')) throw new Error('Untrusted workflow.');
     for (const channel of platform ? [platform] : channels) {
-      await (metaPlatforms.includes(channel) ? connectMeta(channel, env) : connect(channel, env));
-      console.log(JSON.stringify({ mode: 'verify-connection', platform: channel, verified: true }));
+      const identity = await verifyChannel(channel, env);
+      console.log(JSON.stringify({ mode: 'verify-connection', platform: channel, verified: true, ...identity }));
+      if (identity.tokenExpiresAt && Date.parse(identity.tokenExpiresAt) - Date.now() < 7 * 86400000)
+        console.warn('::warning title=Meta token::Access token expires within seven days.');
     }
   } else {
     const catalog = await marketingCatalog();

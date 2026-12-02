@@ -99,15 +99,12 @@ prepare_state() {
   unset original
 }
 
-configure_variables() {
+set_variables() {
   local setting current key value method endpoint
   local variables
   variables=$(gh api --paginate "repos/$PUBLIC_REPO/actions/variables" --jq '.variables[] | [.name,.value] | @tsv') ||
     die 'Přihlášený účet potřebuje správu Actions Variables v cílovém veřejném repozitáři.'
-  for setting in 'MARKETING_ENABLED=false' "MARKETING_STATE_REPO=$STATE_REPO" \
-      'BLUESKY_HANDLE=novalitera.bsky.social' 'BLUESKY_SERVICE=https://bsky.social' \
-      'MASTODON_HANDLE=novalitera' 'MASTODON_BASE_URL=https://mastodon.social' \
-      'MARKETING_SITE_URL=https://michaltichygoole-ui.github.io/novalitera.github.io/'; do
+  for setting in "$@"; do
     key=${setting%%=*}
     value=${setting#*=}
     current=$(awk -F '\t' -v key="$key" '$1==key { print $2 }' <<< "$variables")
@@ -122,8 +119,14 @@ configure_variables() {
     fi
     gh api --method "$method" "$endpoint" -f "name=$key" -f "value=$value" >/dev/null
   done
-  [[ $(gh api "repos/$PUBLIC_REPO/actions/variables/MARKETING_ENABLED" --jq .value) == false ]] ||
-    die 'Nepodařilo se potvrdit vypnuté publikování.'
+}
+
+configure_variables() {
+  set_variables "MARKETING_STATE_REPO=$STATE_REPO" \
+      'BLUESKY_HANDLE=novalitera.bsky.social' 'BLUESKY_SERVICE=https://bsky.social' \
+      'MASTODON_HANDLE=novalitera' 'MASTODON_BASE_URL=https://mastodon.social' \
+      'MARKETING_SITE_URL=https://michaltichygoole-ui.github.io/novalitera.github.io/'
+
 }
 
 store_secret() {
@@ -166,9 +169,8 @@ run_check() {
   gh workflow run marketing.yml --repo "$PUBLIC_REPO" --ref main \
     -f "mode=$mode" -f "platform=$platform" -f "setup_id=$marker" || return 1
   for ((ticks=0; ticks<WAIT_SECONDS; ticks+=4)); do
-    run_id=$(gh run list --repo "$PUBLIC_REPO" --workflow marketing.yml --branch main --event workflow_dispatch \
-      --limit 40 --json databaseId,displayTitle \
-      --jq ".[] | select(.displayTitle == \"Marketing $marker\") | .databaseId") || return 1
+    run_id=$(gh api "repos/$PUBLIC_REPO/actions/workflows/marketing.yml/runs" \
+      --jq ".workflow_runs[] | select(.display_title == \"Marketing $marker\" and .event == \"workflow_dispatch\" and .head_branch == \"main\") | .id") || return 1
     [[ -z $run_id ]] || break
     sleep 4
   done
@@ -189,7 +191,7 @@ main() {
   if run_check verify-connection mastodon; then mastodon='ověřeno'; fi
   if run_check dry-run all && npm run marketing:plan; then dry='prošel'; fi
   say "Bluesky: $bluesky | Mastodon: $mastodon | dry-run: $dry"
-  say 'Publikování: vypnuto (MARKETING_ENABLED=false).'
+  say 'Globální nastavení publikování bylo zachováno.'
   say "Lokální administrace: http://127.0.0.1:${MARKETING_PORT:-4177}/"
   if ask 'Spustit lokální administraci v tomto terminálu?'; then
     npm run marketing
@@ -197,4 +199,94 @@ main() {
   [[ $bluesky == ověřeno && $mastodon == ověřeno && $dry == prošel ]]
 }
 
-main "$@"
+variable_value() {
+  gh api --paginate "repos/$PUBLIC_REPO/actions/variables" --jq '.variables[] | [.name,.value] | @tsv' |
+    awk -F '\t' -v key="$1" '$1==key { print $2 }'
+}
+
+channel_flag() {
+  case "$1" in bluesky|mastodon|facebook|instagram|threads|telegram|tumblr) ;; *) die 'Neplatný kanál.' ;; esac
+  printf 'MARKETING_%s_ENABLED' "${1^^}"
+}
+
+configure_channel() {
+  local name=$1 known_secrets identifier key pattern secret url
+  known_secrets=$(gh api --paginate "repos/$PUBLIC_REPO/environments/$LIVE_ENV/secrets" --jq '.secrets[].name')
+  case "$name" in
+    meta)
+      set_variables 'META_PAGE_ID=1409334285605655' 'INSTAGRAM_USERNAME=novalitera.books' 'META_INSTAGRAM_ID=17841462361385894'
+      if [[ -z $(variable_value META_GRAPH_VERSION) ]]; then set_variables 'META_GRAPH_VERSION=v27.0'; fi
+      store_secret META_PAGE_ACCESS_TOKEN https://developers.facebook.com/tools/explorer/ 'Vlož Page Access Token cílové Facebook stránky.'
+      local channel
+      for channel in facebook instagram; do run_check verify-connection "$channel" || return 1; done
+      ;;
+    threads|tumblr|telegram)
+      case "$name" in
+        threads) key=THREADS_USERNAME; pattern='^[a-zA-Z0-9._]+$'; secret=THREADS_ACCESS_TOKEN; url=https://developers.facebook.com/docs/threads/ ;;
+        tumblr) key=TUMBLR_BLOG; pattern='^[a-z0-9][a-z0-9-]*\.tumblr\.com$'; secret=TUMBLR_ACCESS_TOKEN; url=https://www.tumblr.com/oauth/apps ;;
+        telegram) key=TELEGRAM_CHANNEL; pattern='^@[a-zA-Z][a-zA-Z0-9_]{4,31}$'; secret=TELEGRAM_BOT_TOKEN; url=https://t.me/BotFather ;;
+      esac
+      identifier=$(variable_value "$key")
+      if [[ -z $identifier ]]; then
+        printf '%s: ' "$key" > /dev/tty
+        read -r identifier < /dev/tty || die 'Nastavení přerušeno.'
+        [[ $identifier =~ $pattern ]] || die 'Identifikátor účtu má neplatný formát.'
+        set_variables "$key=$identifier"
+      fi
+      store_secret "$secret" "$url" 'Vlož přístupový údaj pro tento kanál.'
+      run_check verify-connection "$name"
+      ;;
+    pinterest) say 'Pinterest používá ruční export. Podmínky připojení jsou v MARKETING.md.' ;;
+  esac
+}
+
+if (( $# == 0 )); then
+  main
+else
+  mode=$1
+  channel=${2:-}
+  case "$mode" in
+    --status|--meta|--threads|--pinterest|--tumblr|--telegram|--all|--verify|--enable|--disable) ;;
+    *) die 'Použij --status, --meta, --threads, --pinterest, --tumblr, --telegram, --all, --verify, --enable nebo --disable.' ;;
+  esac
+  command -v gh >/dev/null || die 'Nejdřív nainstaluj GitHub CLI nebo spusť základní instalaci.'
+  github_login
+  repositories
+  case "$mode" in
+    --status)
+      for name in global bluesky mastodon facebook instagram threads tumblr telegram; do
+        if [[ $name == global ]]; then key=MARKETING_ENABLED; else key=$(channel_flag "$name"); fi
+        value=$(variable_value "$key")
+        if [[ -z $value && ( $name == bluesky || $name == mastodon ) ]]; then value=true; fi
+        say "$name: ${value:-false}"
+      done
+      say 'Nastavené názvy Environment Secrets:'
+      gh api --paginate "repos/$PUBLIC_REPO/environments/$LIVE_ENV/secrets" --jq '.secrets[].name'
+      ;;
+    --meta|--threads|--pinterest|--tumblr|--telegram) configure_channel "${mode#--}" ;;
+    --all)
+      configure_channel meta
+      for name in threads tumblr telegram; do
+        if ask "Nastavit také $name?"; then configure_channel "$name"; fi
+      done
+      configure_channel pinterest
+      ;;
+    --verify)
+      if [[ -z $channel || $channel == all ]]; then
+        run_check verify-state all
+        run_check verify-connection all
+      else
+        channel_flag "$channel" >/dev/null
+        run_check verify-connection "$channel"
+      fi
+      ;;
+    --enable)
+      key=$(channel_flag "$channel")
+      run_check verify-connection "$channel" || die 'Připojení musí nejprve projít ověřením.'
+      run_check verify-state all || die 'Soukromou frontu se nepodařilo ověřit.'
+      ask "Zapnout pravidelné publikování pro $channel podle soukromé fronty?" || die 'Zapnutí zrušeno.'
+      set_variables "$key=true"
+      ;;
+    --disable) key=$(channel_flag "$channel"); set_variables "$key=false" ;;
+  esac
+fi
