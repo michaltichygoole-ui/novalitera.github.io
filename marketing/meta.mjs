@@ -79,7 +79,7 @@ export function metaAdapter(post, book, env = process.env, {
   fetcher = fetch, image = socialImage, pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
 } = {}) {
   const info = material(post, book);
-  if (post.platform === 'instagram' && ([...info.text].length > 2200 || post.textOnly || !book.coverSource)) {
+  if (post.platform === 'instagram' && ([...info.text].length > 2200 || post.textOnly || (post.destination !== 'homepage' && !book.coverSource))) {
     throw new Error('Instagram requires a book cover and a caption up to 2,200 characters.');
   }
   return async () => {
@@ -108,7 +108,7 @@ export function metaAdapter(post, book, env = process.env, {
     if (!Number.isInteger(quota?.quota_usage) || !Number.isInteger(quota.config?.quota_total) ||
         quota.quota_usage >= quota.config.quota_total) throw new Error('Instagram publishing quota unavailable or exhausted.');
     // Use a public JPEG derived from the verified cover. Never upload queued drafts to Pages.
-    const cover = new URL(instagramCoverPath(book.id), book.site);
+    const cover = new URL(post.destination === 'homepage' ? 'assets/social.jpg' : instagramCoverPath(book.id), book.site);
     const response = await fetcher(cover.href, { method: 'HEAD', signal: AbortSignal.timeout(15000), redirect: 'error' });
     if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('image/jpeg')) {
       throw new Error('The public Instagram JPEG is unavailable.');
