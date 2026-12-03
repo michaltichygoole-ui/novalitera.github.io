@@ -57,3 +57,38 @@ jobs:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  verify-legacy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/verify/legacy-cutover'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check legacy paths, RSS and public media
+        run: |
+          python - <<'PY'
+          from urllib.request import urlopen
+          from concurrent.futures import ThreadPoolExecutor
+          from xml.etree import ElementTree as ET
+          old = 'https://michaltichygoole-ui.github.io/novalitera.github.io/'
+          new = 'https://novalitera.github.io/'
+          def fetch(url):
+              with urlopen(url, timeout=20) as res:
+                  assert res.status == 200 and res.geturl() == url
+                  return res.read(), res.headers.get_content_type()
+          def routes(origin):
+              return {loc.text.removeprefix(origin) for loc in ET.fromstring(fetch(origin + 'sitemap.xml')[0]).findall('./{*}url/{*}loc')}
+          paths = routes(old)
+          assert len(paths) == 170 and paths == routes(new)
+          def verify(path):
+              body, kind = fetch(old + path + '?utm_source=bluesky&utm_campaign=millennial-book-one')
+              assert kind == 'text/html'
+              html = body.decode()
+              assert f'href="{new}{path}"' in html and f'content="0;url={new}{path}"' in html
+              assert 'location.search + location.hash' in html
+          with ThreadPoolExecutor(max_workers=8) as pool:
+              list(pool.map(verify, paths))
+          for prefix in ['', 'cs/', 'es/', 'fr/', 'ru/']:
+              assert ET.fromstring(fetch(old + prefix + 'journal/rss.xml')[0]).tag == 'rss'
+          for path in ['assets/logo.svg', 'assets/instagram/Vp8sEgAAQBAJ.jpg', 'assets/marketing/publisher-feed.jpg']:
+              assert fetch(old + path)[1].startswith('image/')
+          print(f'Checked {len(paths)} legacy redirects, five RSS feeds and three shared media URLs.')
+          PY
