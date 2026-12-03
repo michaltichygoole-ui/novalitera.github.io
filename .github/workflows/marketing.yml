@@ -50,7 +50,7 @@ jobs:
       - run: npm ci
       - run: npm run marketing:plan -- --dry-run
         env:
-          SITE_URL: ${{ vars.MARKETING_SITE_URL }}
+          SITE_URL: https://novalitera.github.io/
           MARKETING_PLATFORM: ${{ inputs.platform != 'all' && inputs.platform || '' }}
           MARKETING_POST_ID: ${{ inputs.post_id }}
           MARKETING_REQUIRE_APPROVAL: ${{ vars.MARKETING_REQUIRE_APPROVAL }}
@@ -76,7 +76,7 @@ jobs:
           MARKETING_PLATFORM: ${{ inputs.platform != 'all' && inputs.platform || '' }}
           MARKETING_POST_ID: ${{ inputs.post_id }}
           MARKETING_REQUIRE_APPROVAL: ${{ vars.MARKETING_REQUIRE_APPROVAL }}
-          SITE_URL: ${{ vars.MARKETING_SITE_URL }}
+          SITE_URL: https://novalitera.github.io/
           MARKETING_STATE_REPO: ${{ vars.MARKETING_STATE_REPO }}
           MARKETING_STATE_TOKEN: ${{ secrets.MARKETING_STATE_TOKEN }}
           BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
