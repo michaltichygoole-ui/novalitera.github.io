@@ -144,3 +144,23 @@ test('campaign exports have public fields and exclude drafts', async () => {
   assert.equal(journal.articles.length, 2);
   assert.ok(journal.articles.every(article => article.books.includes(original.id)));
 });
+
+test('legacy redirects preserve route language and keep machine resources intact', async () => {
+  const output = new URL('legacy/', fixture);
+  const target = 'https://publisher.example/';
+  await build({ output, journalRoot, siteUrl: site, redirectTarget: target });
+  for (const lang of languages) {
+    for (const path of [localPath(lang), localPath(lang, 'catalog/'), bookPath(lang, original.id), journalPath(lang)]) {
+      const html = await readFile(new URL(path + 'index.html', output), 'utf8');
+      assert.ok(html.includes(`<html lang="${lang}">`));
+      assert.ok(html.includes(`href="${target}${path}"`));
+      assert.ok(html.includes('location.search + location.hash'));
+      assert.ok(html.includes('<noscript><meta http-equiv="refresh"'));
+    }
+    const feed = journalPath(lang) + 'rss.xml';
+    assert.deepEqual(await readFile(new URL(feed, output)), await readFile(new URL(feed, dist)));
+  }
+  const cover = 'assets/instagram/' + original.id + '.jpg';
+  assert.deepEqual(await readFile(new URL(cover, output)), await readFile(new URL(cover, dist)));
+  await assert.rejects(access(new URL('unknown/index.html', output)), { code: 'ENOENT' });
+});
