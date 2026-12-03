@@ -132,6 +132,6 @@ export async function build({ output = new URL('dist/', root), journalRoot = new
     writeFile(new URL('robots.txt', output), `User-agent: *\nAllow: /\nSitemap: ${absolute('sitemap.xml')}\n`),
     writeFile(new URL('sitemap.xml', output), sitemap(routes, absolute)),
   ]);
-  if (redirectTarget) await writeLegacyRedirects({ output, site, target: redirectTarget, routes });
+  if (redirectTarget && redirectTarget !== 'off') await writeLegacyRedirects({ output, site, target: redirectTarget, routes });
   console.log(`Built ${routes.length} pages, ${languages.length} languages, ${books.length} verified books and ${articles.length} published articles.`);
 }

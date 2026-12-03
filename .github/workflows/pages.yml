@@ -35,7 +35,8 @@ jobs:
         run: npm run build
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
-          LEGACY_REDIRECT_TARGET: ${{ steps.pages.outcome == 'success' && vars.LEGACY_REDIRECT_TARGET || '' }}
+          # GitHub Variables can override the approved destination. Set 'off' to restore the full site.
+          LEGACY_REDIRECT_TARGET: ${{ steps.pages.outcome == 'success' && (vars.LEGACY_REDIRECT_TARGET || 'https://novalitera.github.io/') || '' }}
       - name: Upload website
         if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
