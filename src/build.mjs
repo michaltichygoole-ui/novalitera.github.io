@@ -10,11 +10,13 @@ import { bookPath, fromRoot, journalPath, localPath } from './markup.mjs';
 import { marketingFeed } from './marketing.mjs';
 import { bookPage, catalogPage, collectionSchema, home, journalArticle, journalHome, journalName } from './pages.mjs';
 import { instagramCoverPath } from './social-media.mjs';
+import { writeLegacyRedirects } from './legacy-redirects.mjs';
 import { rss, sitemap } from './feeds.mjs';
 
 const root = new URL('../', import.meta.url);
 
 export async function build({ output = new URL('dist/', root), journalRoot = new URL('content/journal/', root),
+  redirectTarget = process.env.LEGACY_REDIRECT_TARGET,
   siteUrl = process.env.SITE_URL || 'https://michaltichygoole-ui.github.io/novalitera.github.io/' } = {}) {
   const site = new URL(siteUrl);
   if (site.protocol !== 'https:' || site.search || site.hash || site.username || site.password) {
@@ -58,7 +60,7 @@ export async function build({ output = new URL('dist/', root), journalRoot = new
   }
 
   async function page(lang, t, path, alternates, title, description, main, schema, extras) {
-    routes.push({ path, alternates });
+    routes.push({ path, alternates, lang });
     const dir = new URL(path, output);
     await mkdir(dir, { recursive: true });
     await writeFile(new URL('index.html', dir), layout({ site, lang, t, path, alternates, title, description, main, schema, ...extras }));
@@ -130,5 +132,6 @@ export async function build({ output = new URL('dist/', root), journalRoot = new
     writeFile(new URL('robots.txt', output), `User-agent: *\nAllow: /\nSitemap: ${absolute('sitemap.xml')}\n`),
     writeFile(new URL('sitemap.xml', output), sitemap(routes, absolute)),
   ]);
+  if (redirectTarget) await writeLegacyRedirects({ output, site, target: redirectTarget, routes });
   console.log(`Built ${routes.length} pages, ${languages.length} languages, ${books.length} verified books and ${articles.length} published articles.`);
 }
